@@ -289,7 +289,7 @@ Keterangan status: ✅ sudah diuji dan ada buktinya, ⏳ belum diuji atau belum 
 | 11 | Mode Live (Try Host): boot dari ISO, autologin user `ubuntu`, desktop dan wallpaper kustom tampil | ✅ | [Gambar 27](tahap%201/screenshots/27.png), [Gambar 28](tahap%201/screenshots/28.png), [Gambar 15](tahap%201/screenshots/15.png), [Gambar 29](tahap%201/screenshots/29.png), dan [Gambar 30](tahap%201/screenshots/30.png)|
 | 12 | Perintah `container-info` dan `/etc/os-release` di mode Live | ✅ | [Gambar 31](tahap%201/screenshots/31.png) |
 | 13 | BusyBox ada di initramfs (`lsinitramfs /boot/initrd.img \| grep busybox` menampilkan `usr/bin/busybox`) | ✅ | [Gambar 32](tahap%201/screenshots/32.png) |
-| 14 | BusyBox sebagai PID 1 di PID namespace baru (`sudo unshare --pid --fork --mount-proc busybox sh`: `echo $$` = 1, `ps` hanya 2 proses) | ✅ | [Gambar 32](tahap%201/screenshots/32.png) |
+| 14 | BusyBox sebagai PID 1 di PID namespace baru (`sudo unshare --pid --fork --mount-proc busybox sh`: `echo $$` = 1, `ps` hanya 2 proses) | ✅ | [Gambar 33](tahap%201/screenshots/33.png) |
 
 ### Galeri screenshot
 
