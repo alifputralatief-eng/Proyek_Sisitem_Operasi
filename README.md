@@ -379,8 +379,7 @@ Proyek_Sisitem_Operasi/
     │   ├── 1.png
     │   ├── 2.png
     │   ├── ...
-    │   ├── 18.png
-    │   └── 22.png
+    │   └── 26.png
     │
     ├── skrip/
     │   └── instalasi.sh
