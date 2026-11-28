@@ -269,17 +269,17 @@ Pengujian dilakukan pada ISO hasil build ulang (`host-container-mini.iso`, tampi
 Keterangan status: ✅ sudah diuji dan ada buktinya, ⏳ belum diuji atau belum ada tangkapan layar.
 
 | No | Yang diuji | Hasil | Bukti |
-|---|---|---|---|
+|----|------------|:-----:|-------|
 | 1 | Proses build ISO di Cubic (terminal chroot, `update-initramfs`, Generate) | ✅ | [Gambar 1](tahap%201/screenshots/1.png) sampai [Gambar 14](tahap%201/screenshots/14.png) |
 | 2 | ISO baru bisa boot dan layar Welcome installer tampil | ✅ | [Gambar 15](tahap%201/screenshots/15.png) |
 | 3 | Installer berjalan: pilih keyboard, jenis instalasi (Minimal), dan pembuatan akun | ✅ | [Gambar 16](tahap%201/screenshots/16.png), [Gambar 17](tahap%201/screenshots/17.png), [Gambar 18](tahap%201/screenshots/18.png) |
-| 4 | Instalasi ke disk berhasil, login ke desktop XFCE dengan wallpaper kustom baru (sistem terinstal) | ✅ | [Gambar 22](tahap%201/screenshots/22.png) |
-| 5 | Logo Plymouth baru muncul saat boot | ⏳ | - |
+| 4 | Instalasi ke disk berhasil, login ke desktop XFCE dengan wallpaper kustom baru (sistem terinstal) | ✅ | [Gambar 21](tahap%201/screenshots/21.png), [Gambar 22](tahap%201/screenshots/22.png) |
+| 5 | Logo Plymouth baru muncul saat boot | ✅ | [Gambar 19](tahap%201/screenshots/19.png) |
 | 6 | Jendela first-login (sambutan, namespace, cgroup) | ⏳ | - |
 | 7 | `runc --version`, `ip a` | ⏳ | - |
 | 8 | `container-info 1` (dengan dan tanpa `sudo`) | ⏳ | - |
 | 9 | `cat /etc/os-release` menampilkan `NAME="Host Container Mini"` | ⏳ | - |
-| 10 | Layar login LightDM dengan background login kustom (sistem terinstal) | ⏳ | - |
+| 10 | Layar login LightDM dengan background login kustom (sistem terinstal) | ✅ | [Gambar 20](tahap%201/screenshots/20.png) |
 
 ### Galeri screenshot
 
