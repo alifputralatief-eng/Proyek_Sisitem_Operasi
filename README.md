@@ -190,9 +190,9 @@ Berkas gambar ada di [`tahap 1/assets/`](tahap%201/assets/).
 
 Ketiga gambar memakai satu tema: paus pembawa tumpukan container di laut biru, dengan palet biru, cyan, tosca, dan coral.
 
-| Logo boot splash | Wallpaper desktop | Background layar login |
+| Logo boot splash | Background layar login | Wallpaper desktop |
 |:---:|:---:|:---:|
-| <img src="tahap%201/assets/logo-distro.png" width="150"> | <img src="tahap%201/assets/wallpaper-distro.jpg" width="250"> | <img src="tahap%201/assets/login-bg.jpg" width="250"> |
+| <img src="tahap%201/assets/logo-distro.png" width="250"> | <img src="tahap%201/assets/login-bg.jpg" width="250"> | <img src="tahap%201/assets/wallpaper-distro.jpg" width="250"> |
 | `logo-distro.png` | `wallpaper-distro.jpg` | `login-bg.jpg` |
 
 | Gambar | Ukuran | Format | Dipakai di | Keterangan |
