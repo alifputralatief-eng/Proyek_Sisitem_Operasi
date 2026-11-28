@@ -119,6 +119,8 @@ GNOME dan aplikasi berat dihapus agar sistem lebih ringan dan tidak bentrok deng
 | `gnome-mahjongg` | Permainan | Tidak relevan dengan tema |
 | `gnome-mines` | Permainan | Tidak relevan dengan tema |
 | `gnome-sudoku` | Permainan | Tidak relevan dengan tema |
+| `pulseaudio-module-bluetooth` | Modul Bluetooth PulseAudio | Menyebabkan timeout 25 detik saat login bila tidak ada adaptor Bluetooth (ditambahkan dari hasil uji, untuk build berikutnya) |
+| `xdg-desktop-portal-gnome` | Portal desktop GNOME | Sisa GNOME yang error di XFCE; digantikan `xdg-desktop-portal-gtk` (ditambahkan dari hasil uji, untuk build berikutnya) |
 
 Perintah penghapusan:
 
@@ -286,6 +288,8 @@ Keterangan status: ✅ sudah diuji dan ada buktinya, ⏳ belum diuji atau belum 
 | 10 | Layar login LightDM dengan background login kustom (sistem terinstal) | ✅ | [Gambar 20](tahap%201/screenshots/20.png) |
 | 11 | Mode Live (Try Host): boot dari ISO, autologin user `ubuntu`, desktop dan wallpaper kustom tampil | ✅ | [Gambar 27](tahap%201/screenshots/27.png), [Gambar 28](tahap%201/screenshots/28.png), [Gambar 15](tahap%201/screenshots/15.png), [Gambar 29](tahap%201/screenshots/29.png), dan [Gambar 30](tahap%201/screenshots/30.png)|
 | 12 | Perintah `container-info` dan `/etc/os-release` di mode Live | ✅ | [Gambar 31](tahap%201/screenshots/31.png) |
+| 13 | BusyBox ada di initramfs (`lsinitramfs /boot/initrd.img \| grep busybox` menampilkan `usr/bin/busybox`) | ✅ | [Gambar 32](tahap%201/screenshots/32.png) |
+| 14 | BusyBox sebagai PID 1 di PID namespace baru (`sudo unshare --pid --fork --mount-proc busybox sh`: `echo $$` = 1, `ps` hanya 2 proses) | ✅ | [Gambar 32](tahap%201/screenshots/32.png) |
 
 ### Galeri screenshot
 
@@ -327,6 +331,9 @@ Klik gambar untuk membukanya dalam ukuran penuh. Semua tangkapan layar ada di [`
     <td align="center" valign="top"><a href="tahap%201/screenshots/29.png"><img src="tahap%201/screenshots/29.png" width="250"><br><b>Gambar 29</b></a><br>Mode Live</td>
     <td align="center" valign="top"><a href="tahap%201/screenshots/30.png"><img src="tahap%201/screenshots/30.png" width="250"><br><b>Gambar 30</b></a><br>Mode Live</td>
     <td align="center" valign="top"><a href="tahap%201/screenshots/31.png"><img src="tahap%201/screenshots/31.png" width="250"><br><b>Gambar 31</b></a><br><code>container-info</code> dan <code>/etc/os-release</code> di mode Live</td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="tahap%201/screenshots/32.png"><img src="tahap%201/screenshots/32.png" width="250"><br><b>Gambar 32</b></a><br>BusyBox di initramfs dan sebagai PID 1 container</td>
   </tr>
 </table>
 
@@ -405,7 +412,7 @@ Proyek_Sisitem_Operasi/
     │   ├── 1.png
     │   ├── 2.png
     │   ├── ...
-    │   └── 31.png
+    │   └── 32.png
     │
     ├── skrip/
     │   └── instalasi.sh
@@ -417,7 +424,7 @@ Proyek_Sisitem_Operasi/
 |---|---|
 | `tahap 1/assets/` | Logo boot splash, wallpaper desktop, dan background layar login |
 | `tahap 1/konfigurasi/konfigurasi-sistem.txt` | Ringkasan konfigurasi sistem |
-| `tahap 1/screenshots/` | Dokumentasi proses build dan pengujian (`1.png` sampai `31.png`) |
+| `tahap 1/screenshots/` | Dokumentasi proses build dan pengujian (`1.png` sampai `32.png`) |
 | `tahap 1/skrip/instalasi.sh` | Seluruh perintah build di chroot Cubic |
 | `tahap 1/daftar-paket.txt` | Daftar paket dan alasan pemilihan |
 
@@ -431,7 +438,8 @@ Proyek_Sisitem_Operasi/
 | Salinan ISO terhenti di tengah | `Ctrl+C` tertekan / disk VM penuh | Perbesar disk, salin ulang dengan `rsync --progress` |
 | Disk VM kurang untuk Cubic | Disk awal hanya 20 GB | Perbesar ke 50 GB (Virtual Media Manager + GParted) |
 | Peringatan `cryptsetup` saat `update-initramfs` | Lingkungan chroot tidak punya `/dev/sda3` | Aman diabaikan |
-| Init system | Ubuntu memakai systemd, bukan BusyBox init | Paket `busybox` tetap dipasang sebagai utilitas dan rootfs uji. Konfirmasi ke dosen bila BusyBox init wajib |
+| Init system | Ubuntu memakai systemd, bukan BusyBox init. Desktop XFCE, LightDM (`systemd-logind`), PulseAudio, NetworkManager, installer Ubiquity, dan mode Live (casper) bergantung pada systemd, sehingga mengganti init sistem dengan BusyBox akan merusak desktop dan installer | Init sistem tetap systemd. BusyBox dipakai di dua tempat: (1) di initramfs untuk tahap awal boot sebelum systemd mengambil alih, dan (2) sebagai PID 1 di dalam container/PID namespace (`unshare --pid`). Keduanya terbukti di [Gambar 32](tahap%201/screenshots/32.png). Konfirmasi ke dosen bila BusyBox harus menjadi init sistem |
+| Layar login terpotong atau melompat ukuran setelah Log In (background login tertinggal di pojok) | Guest Additions mengubah resolusi VM mengikuti jendela setelah login, sehingga layar login (resolusi bawaan) dan desktop (resolusi tersimpan) berbeda | Khusus VM uji: matikan Tilik → Otomatis Ubah Ukuran Tampilan Guest, lalu samakan resolusi layar login dan desktop di 1600×900 lewat `/etc/lightdm/lightdm.conf.d/60-resolusi.conf` berisi `display-setup-script=xrandr --output Virtual1 --mode 1600x900`, dan Settings → Display = 1600x900. Tidak dimasukkan ke ISO karena nama output dan resolusi bergantung pada VM/monitor |
 | `Permission denied` pada `container-info 1` | `/proc/1/ns` hanya bisa dibaca root | Jalankan `sudo container-info 1` |
 | `PRETTY_NAME` bukan "Host Container Mini" | Cubic menimpa deskripsi rilis saat generate ISO | `NAME` tetap "Host Container Mini"; `PRETTY_NAME` mengikuti Volume ID dan waktu build Cubic |
 | Kernel sistem terinstal `6.8.0-149-generic`, bukan `5.15.0-204-generic` | Opsi "Download updates while installing Host" dicentang saat instalasi ([Gambar 17](tahap%201/screenshots/17.png)), sehingga installer mengunduh kernel HWE yang lebih baru | Dicatat saja. ISO dan sesi Live tetap memakai 5.15; fitur container tetap berjalan di 6.8 ([Gambar 26](tahap%201/screenshots/26.png)). Untuk mempertahankan 5.15, hilangkan centang opsi tersebut saat instalasi |
