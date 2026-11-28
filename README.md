@@ -280,6 +280,8 @@ Keterangan status: ✅ sudah diuji dan ada buktinya, ⏳ belum diuji atau belum 
 | 8 | `container-info 1` (dengan dan tanpa `sudo`) | ✅  | [Gambar 24](tahap%201/screenshots/24.png) |
 | 9 | `cat /etc/os-release` menampilkan `NAME="Host Container Mini"` | ✅  | [Gambar 25](tahap%201/screenshots/25.png) |
 | 10 | Layar login LightDM dengan background login kustom (sistem terinstal) | ✅ | [Gambar 20](tahap%201/screenshots/20.png) |
+| 11 | Mode Live (Try Host): boot dari ISO, autologin user `ubuntu`, desktop dan wallpaper kustom tampil | ⏳ | - |
+| 12 | Perintah `container-info` dan `/etc/os-release` di mode Live | ⏳ | - |
 
 ### Galeri screenshot
 
