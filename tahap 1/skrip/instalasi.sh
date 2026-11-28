@@ -65,8 +65,9 @@ apt update
 # ---------------------------------------------------------------------
 info "Langkah 2: pasang XFCE + LightDM"
 echo "lightdm shared/default-x-display-manager select lightdm" | debconf-set-selections
-apt install -y xfce4 xfce4-goodies lightdm lightdm-gtk-greeter \
-  greybird-gtk-theme elementary-xfce-icon-theme
+apt install -y xfce4 xfce4-goodies xfce4-terminal lightdm lightdm-gtk-greeter \
+  greybird-gtk-theme elementary-xfce-icon-theme network-manager-gnome \
+  linux-image-generic linux-headers-generic
 echo "/usr/sbin/lightdm" > /etc/X11/default-display-manager
 
 info "Langkah 2: hapus GNOME dan aplikasi berat"
@@ -204,6 +205,9 @@ update-initramfs -u -k all || echo "Peringatan update-initramfs (mis. cryptsetup
 info "Langkah 6: 10 paket container"
 apt install -y runc iproute2 cgroup-tools containerd iptables \
   bridge-utils busybox curl htop vim
+# Catatan init: init sistem tetap systemd (XFCE, LightDM, Ubiquity, casper
+# bergantung padanya). BusyBox dipakai di initramfs (tahap awal boot) dan
+# sebagai PID 1 container, mis.: unshare --pid --fork --mount-proc busybox sh
 
 info "Langkah 6: branding"
 sed -i 's/^NAME=.*/NAME="Host Container Mini"/' /etc/os-release
@@ -270,6 +274,10 @@ echo "--- $PLY_DIR"
 ls -l "$PLY_DIR"
 echo "--- Paket yang seharusnya sudah terhapus (kosong = benar)"
 dpkg -l | grep -E "pulseaudio-module-bluetooth|xdg-desktop-portal-gnome" | grep '^ii' || true
+echo "--- BusyBox di initramfs (harus muncul usr/bin/busybox)"
+for img in /boot/initrd.img-*; do
+  echo "$img:"; lsinitramfs "$img" | grep busybox || echo "  (tidak ditemukan)"
+done
 echo "--- /etc/os-release"
 grep -E '^(NAME|PRETTY_NAME)=' /etc/os-release
 
