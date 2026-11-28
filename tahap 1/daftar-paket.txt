@@ -1,6 +1,6 @@
 DAFTAR PAKET - HOST CONTAINER MINI (TAHAP 1)
 ============================================
-
+ 
 A. 10 PAKET UTAMA SESUAI TEMA (distro pengembang container)
 -----------------------------------------------------------
 No  Paket         Alasan pemilihan
@@ -14,27 +14,56 @@ No  Paket         Alasan pemilihan
 8   curl          Mengunduh rootfs/image dan menguji koneksi dari dalam container.
 9   htop          Memantau proses dan penggunaan CPU/RAM (membantu mengamati cgroup).
 10  vim           Penyunting teks untuk mengubah berkas konfigurasi (config.json runc, dll.).
-
+ 
 Perintah pemasangan:
   apt install -y runc iproute2 cgroup-tools containerd iptables \
                  bridge-utils busybox curl htop vim
-
+ 
 B. PAKET DASAR SISTEM (dipasang saat build di Cubic)
 ----------------------------------------------------
-xfce4, xfce4-goodies   Desktop environment ringan XFCE
-lightdm                Display manager
-lightdm-gtk-greeter    Layar login LightDM
-xfce4-terminal         Emulator terminal XFCE
-network-manager-gnome  Pengelola jaringan (applet)
-plymouth               Boot splash screen
-plymouth-themes        Tema bawaan Plymouth
-linux-image-generic    Kernel Linux (diperlukan agar initrd memuat tema Plymouth)
-linux-headers-generic  Header kernel
-ubiquity               Installer ke disk
-ubiquity-frontend-gtk  Antarmuka installer
-casper                 Live-boot (mode Try Ubuntu)
-
+xfce4, xfce4-goodies        Desktop environment ringan XFCE
+xfce4-terminal              Emulator terminal XFCE (juga dipakai jendela first-login)
+lightdm                     Display manager
+lightdm-gtk-greeter         Layar login LightDM
+greybird-gtk-theme          Tema Greybird untuk layar login
+elementary-xfce-icon-theme  Ikon elementary-xfce-dark untuk layar login
+network-manager-gnome       Pengelola jaringan (applet)
+xdg-desktop-portal-gtk      Portal desktop versi GTK (pengganti portal GNOME)
+plymouth                    Boot splash screen
+plymouth-themes             Tema bawaan Plymouth
+linux-image-generic         Kernel Linux (diperlukan agar initrd memuat tema Plymouth)
+linux-headers-generic       Header kernel
+ubiquity                    Installer ke disk
+ubiquity-frontend-gtk       Antarmuka installer
+casper                      Live-boot (mode "Try Host")
+ 
 C. PAKET YANG DIHAPUS
 ---------------------
-ubuntu-desktop, gnome-shell, gdm3, libreoffice*, rhythmbox*, thunderbird*,
-aisleriot, gnome-mahjongg, gnome-mines, gnome-sudoku
+Paket                        Alasan
+ubuntu-desktop               Metapaket desktop GNOME, diganti XFCE
+gnome-shell                  Shell desktop GNOME, diganti XFCE
+gdm3                         Display manager GNOME, diganti LightDM
+libreoffice*                 Paket office; berat dan tidak relevan dengan tema
+rhythmbox*                   Pemutar musik; tidak relevan dengan tema
+thunderbird*                 Klien email; tidak relevan dengan tema
+aisleriot                    Permainan; tidak relevan dengan tema
+gnome-mahjongg               Permainan; tidak relevan dengan tema
+gnome-mines                  Permainan; tidak relevan dengan tema
+gnome-sudoku                 Permainan; tidak relevan dengan tema
+pulseaudio-module-bluetooth  PulseAudio menunggu layanan Bluetooth (org.bluez) sampai
+                             timeout 25 detik saat login bila tidak ada adaptor Bluetooth
+xdg-desktop-portal-gnome     Sisa GNOME yang ikut aktif dan error di XFCE;
+                             digantikan xdg-desktop-portal-gtk
+ 
+Perintah penghapusan:
+  apt purge -y ubuntu-desktop gnome-shell gdm3 \
+    libreoffice* rhythmbox* thunderbird* \
+    aisleriot gnome-mahjongg gnome-mines gnome-sudoku
+  apt purge -y pulseaudio-module-bluetooth xdg-desktop-portal-gnome
+  apt autoremove -y
+ 
+Catatan: dua paket terakhir (pulseaudio-module-bluetooth dan
+xdg-desktop-portal-gnome) dihapus berdasarkan hasil pengujian 29 November 2026.
+Penghapusannya sudah diterapkan di VM uji dan dimasukkan ke instalasi.sh
+untuk build berikutnya, tetapi belum ada di ISO build 28 November 2026.
+ 
