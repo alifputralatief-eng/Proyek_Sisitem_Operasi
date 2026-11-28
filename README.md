@@ -61,9 +61,9 @@
 | Base | Ubuntu 22.04.5 LTS (Jammy) |
 | Arsitektur | x86_64 |
 | Desktop | XFCE4 + LightDM |
-| Kernel | 5.15.0-204-generic (dipilih di tab Kernel Cubic) |
+| Kernel | 5.15.0-204-generic (ISO dan sesi Live, dipilih di tab Kernel Cubic); sistem terinstal di VM uji memakai 6.8.0-149-generic (lihat [Catatan](#-catatan-dan-kendala)) |
 | Boot splash | Plymouth tema kustom `distro-splash` |
-| Autologin | Ya (user live `ubuntu`, sesi XFCE) |
+| Autologin | Ya, hanya untuk mode Live (user `ubuntu`, sesi XFCE). Sistem terinstal meminta sandi |
 | Fitur khusus | **B3**: info namespace dan cgroup suatu proses |
 | Zona waktu | Asia/Makassar |
 | Alat build | Cubic (Custom Ubuntu ISO Creator) |
@@ -167,8 +167,10 @@ lrwxrwxrwx 1 root root 0 ... pid    -> 'pid:[4026532320]'
 lrwxrwxrwx 1 root root 0 ... uts    -> 'uts:[4026532318]'
 ...
 === Cgroup PID 1 ===
-0::/
+0::/init.scope
 ```
+
+Awalan `0::` menandakan sistem memakai cgroup v2, dan PID 1 (systemd) berada di cgroup `init.scope`.
 
 ---
 
@@ -179,10 +181,10 @@ Tema visual: **paus pembawa tumpukan container** (terinspirasi tema container/Do
 | Elemen | Berkas | Cara |
 |---|---|---|
 | Wallpaper desktop | `/usr/share/backgrounds/distro-custom/wallpaper-distro.jpg` (1920×1080) | Diatur lewat `xfce4-desktop.xml` di `/etc/skel` |
-| Background layar login | `/usr/share/backgrounds/distro-custom/login-bg.jpg` (1920×1080) | Baris `background=` di `/etc/lightdm/lightdm-gtk-greeter.conf`; sengaja berbeda dari wallpaper desktop |
+| Background layar login | `/usr/share/backgrounds/distro-custom/login-bg.jpg` (1920×1080) | Baris `background=` dan `user-background=false` di `/etc/lightdm/lightdm-gtk-greeter.conf`; sengaja berbeda dari wallpaper desktop |
 | Boot splash | `/usr/share/plymouth/themes/distro-splash/logo-distro.png` (256×256, PNG transparan) | Tema Plymouth `distro-splash` (script module), lalu `update-initramfs -u -k all` |
 | Nama distro | `/etc/os-release` dan `/etc/lsb-release` | Diubah menjadi "Host Container Mini" (`ID_LIKE=debian` dan `VERSION_CODENAME=jammy` tidak diubah). `PRETTY_NAME` ditimpa Cubic saat generate ISO (lihat [Catatan](#-catatan-dan-kendala)) |
-| Autologin | `/etc/lightdm/lightdm.conf.d/50-live-autologin.conf` | Autologin user live `ubuntu` |
+| Autologin | `/etc/lightdm/lightdm.conf.d/50-live-autologin.conf` | Autologin user live `ubuntu`. Berkas ini ikut tersalin ke sistem terinstal (lihat [Catatan](#-catatan-dan-kendala)) |
 
 Berkas gambar ada di [`tahap 1/assets/`](tahap%201/assets/).
 
@@ -250,6 +252,8 @@ rm -f wallpaper-distro.jpg login-bg.jpg
 chmod 755 /usr/share/backgrounds/distro-custom
 chmod 644 /usr/share/backgrounds/distro-custom/*.jpg
 sed -i 's#^background=.*#background=/usr/share/backgrounds/distro-custom/login-bg.jpg#' /etc/lightdm/lightdm-gtk-greeter.conf
+grep -q '^user-background=' /etc/lightdm/lightdm-gtk-greeter.conf || \
+  sed -i '/^\[greeter\]/a user-background=false' /etc/lightdm/lightdm-gtk-greeter.conf
 
 cd /usr/share/plymouth/themes/distro-splash
 rm -f logo-distro.png
@@ -381,7 +385,7 @@ Proyek_Sisitem_Operasi/
     │   ├── 1.png
     │   ├── 2.png
     │   ├── ...
-    │   └── 26.png
+    │   └── 31.png
     │
     ├── skrip/
     │   └── instalasi.sh
@@ -393,7 +397,7 @@ Proyek_Sisitem_Operasi/
 |---|---|
 | `tahap 1/assets/` | Logo boot splash, wallpaper desktop, dan background layar login |
 | `tahap 1/konfigurasi/konfigurasi-sistem.txt` | Ringkasan konfigurasi sistem |
-| `tahap 1/screenshots/` | Dokumentasi proses build dan pengujian (`1.png` sampai `18.png` dan `22.png`) |
+| `tahap 1/screenshots/` | Dokumentasi proses build dan pengujian (`1.png` sampai `31.png`) |
 | `tahap 1/skrip/instalasi.sh` | Seluruh perintah build di chroot Cubic |
 | `tahap 1/daftar-paket.txt` | Daftar paket dan alasan pemilihan |
 
@@ -410,9 +414,17 @@ Proyek_Sisitem_Operasi/
 | Init system | Ubuntu memakai systemd, bukan BusyBox init | Paket `busybox` tetap dipasang sebagai utilitas dan rootfs uji. Konfirmasi ke dosen bila BusyBox init wajib |
 | `Permission denied` pada `container-info 1` | `/proc/1/ns` hanya bisa dibaca root | Jalankan `sudo container-info 1` |
 | `PRETTY_NAME` bukan "Host Container Mini" | Cubic menimpa deskripsi rilis saat generate ISO | `NAME` tetap "Host Container Mini"; `PRETTY_NAME` mengikuti Volume ID dan waktu build Cubic |
-| Kernel sesi Live bisa berbeda dengan sistem terinstal | Instalasi ke disk dapat memasang kernel yang berbeda dari kernel sesi Live | Dicatat saja. Fitur container tetap berjalan |
+| Kernel sistem terinstal `6.8.0-149-generic`, bukan `5.15.0-204-generic` | Opsi "Download updates while installing Host" dicentang saat instalasi ([Gambar 17](tahap%201/screenshots/17.png)), sehingga installer mengunduh kernel HWE yang lebih baru | Dicatat saja. ISO dan sesi Live tetap memakai 5.15; fitur container tetap berjalan di 6.8 ([Gambar 26](tahap%201/screenshots/26.png)). Untuk mempertahankan 5.15, hilangkan centang opsi tersebut saat instalasi |
 | Logo dan background tidak berubah setelah build ulang | Berkas lama belum terhapus, atau `update-initramfs` terlewat | Hapus berkas lama dengan `rm -f` sebelum menyalin yang baru, lalu jalankan `update-initramfs -u -k all` setelah mengganti logo |
 | Desktop akun uji masih menampilkan wallpaper lama | Pengaturan XFCE sudah tersimpan sejak login pertama | Klik kanan desktop, pilih Desktop Settings, lalu pilih `wallpaper-distro.jpg` |
+| Sistem terinstal langsung masuk desktop tanpa meminta sandi | Berkas `50-live-autologin.conf` (untuk mode Live, `autologin-user=ubuntu`, `autologin-user-timeout=0`) ikut tersalin ke sistem terinstal | Di VM uji dinonaktifkan dengan mengganti nama: `sudo mv /etc/lightdm/lightdm.conf.d/50-live-autologin.conf /etc/lightdm/lightdm.conf.d/50-live-autologin.conf.bak`. LightDM hanya membaca berkas berakhiran `.conf`. Perbaikan permanen di ISO (hook Ubiquity untuk menghapus berkas ini setelah instalasi) belum diuji |
+| Background layar login berganti sendiri menjadi wallpaper desktop sebelum tombol Log In ditekan | Bawaan `lightdm-gtk-greeter`: setelah pengguna dipilih, greeter menampilkan background desktop milik pengguna itu | Tambahkan `user-background=false` di bawah `[greeter]`: `sudo sed -i '/^\[greeter\]/a user-background=false' /etc/lightdm/lightdm-gtk-greeter.conf`. Di VM uji sudah diterapkan; agar permanen, perintah ini sudah dimasukkan ke `instalasi.sh` untuk build berikutnya |
+| Perintah `mv`, `tee`, dan `cat` gagal (`No such file or directory`) | Salah ketik jalur, misalnya `/etc/lightdm.conf.d/` (seharusnya `/etc/lightdm/lightdm.conf.d/`) atau `/ect/` (seharusnya `/etc/`) | Masuk dulu ke foldernya dengan `cd`, lalu cek hasil dengan `ls` dan `cat`. Sebisa mungkin salin-tempel perintah, jangan diketik manual |
+| Jendela first-login tidak muncul saat `first-login.sh` dijalankan ulang | Skrip membuat penanda `~/.first_login_done` setelah tampil pertama kali, lalu berhenti bila penanda itu ada | Memang dirancang begitu. Untuk menampilkan ulang: `rm ~/.first_login_done`, lalu jalankan `/usr/local/bin/first-login.sh` atau Log Out dan login lagi |
+| Jendela first-login tidak bisa diketik perintah | Jendela dibuka dengan `xfce4-terminal --hold`, hanya untuk menampilkan informasi | Tutup jendela itu, lalu ketik perintah di terminal biasa |
+| VM terus boot ke mode Live, bukan ke sistem terinstal | ISO masih terpasang di Optical Drive | Matikan VM, lalu buka Settings → Storage dan kosongkan Optical Drive. Pasang ISO lagi hanya saat menguji mode Live |
+| Salin-tempel dari Windows ke VM uji tidak berfungsi | Clipboard Bersama VirtualBox belum aktif, atau versi Guest Additions di VM (paket Ubuntu `6.1.50`) tidak cocok dengan VirtualBox 7.x di Windows | Aktifkan Perangkat → Clipboard Bersama → Dua Arah. Bila masih gagal, pasang Guest Additions dari VirtualBox (Perangkat → Masukkan Image CD Guest Additions → `VBoxLinuxAdditions.run`). Di terminal Linux, tempel dengan `Ctrl+Shift+V`. Guest Additions hanya dipasang di VM uji, tidak ikut ISO |
+| VM dimatikan paksa ("Power off the machine") | Sama dengan mencabut listrik; ada risiko sistem file rusak | Sistem pulih sendiri berkat journaling ext4. Selanjutnya matikan lewat menu Shut Down, `sudo poweroff`, atau "Send the shutdown signal" |
 
 ---
 
