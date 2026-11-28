@@ -1,6 +1,6 @@
 DAFTAR PAKET - HOST CONTAINER MINI (TAHAP 1)
 ============================================
- 
+
 A. 10 PAKET UTAMA SESUAI TEMA (distro pengembang container)
 -----------------------------------------------------------
 No  Paket         Alasan pemilihan
@@ -10,15 +10,18 @@ No  Paket         Alasan pemilihan
 4   containerd    Manajer container yang memakai runc; pelengkap runtime.
 5   iptables      Aturan NAT dan firewall untuk jaringan container.
 6   bridge-utils  Membuat bridge (brctl) untuk menghubungkan antarcontainer.
-7   busybox       Toolbox mini; dipakai sebagai rootfs kecil untuk menguji container.
+7   busybox       Toolbox mini; dipakai sebagai rootfs kecil untuk menguji container
+                  dan sebagai PID 1 di PID namespace baru (unshare --pid). BusyBox
+                  juga sudah ada di initramfs untuk tahap awal boot. Init sistem
+                  tetap systemd.
 8   curl          Mengunduh rootfs/image dan menguji koneksi dari dalam container.
 9   htop          Memantau proses dan penggunaan CPU/RAM (membantu mengamati cgroup).
 10  vim           Penyunting teks untuk mengubah berkas konfigurasi (config.json runc, dll.).
- 
+
 Perintah pemasangan:
   apt install -y runc iproute2 cgroup-tools containerd iptables \
                  bridge-utils busybox curl htop vim
- 
+
 B. PAKET DASAR SISTEM (dipasang saat build di Cubic)
 ----------------------------------------------------
 xfce4, xfce4-goodies        Desktop environment ringan XFCE
@@ -36,7 +39,7 @@ linux-headers-generic       Header kernel
 ubiquity                    Installer ke disk
 ubiquity-frontend-gtk       Antarmuka installer
 casper                      Live-boot (mode "Try Host")
- 
+
 C. PAKET YANG DIHAPUS
 ---------------------
 Paket                        Alasan
@@ -54,16 +57,15 @@ pulseaudio-module-bluetooth  PulseAudio menunggu layanan Bluetooth (org.bluez) s
                              timeout 25 detik saat login bila tidak ada adaptor Bluetooth
 xdg-desktop-portal-gnome     Sisa GNOME yang ikut aktif dan error di XFCE;
                              digantikan xdg-desktop-portal-gtk
- 
+
 Perintah penghapusan:
   apt purge -y ubuntu-desktop gnome-shell gdm3 \
     libreoffice* rhythmbox* thunderbird* \
     aisleriot gnome-mahjongg gnome-mines gnome-sudoku
   apt purge -y pulseaudio-module-bluetooth xdg-desktop-portal-gnome
   apt autoremove -y
- 
+
 Catatan: dua paket terakhir (pulseaudio-module-bluetooth dan
 xdg-desktop-portal-gnome) dihapus berdasarkan hasil pengujian 29 November 2026.
 Penghapusannya sudah diterapkan di VM uji dan dimasukkan ke instalasi.sh
 untuk build berikutnya, tetapi belum ada di ISO build 28 November 2026.
- 
