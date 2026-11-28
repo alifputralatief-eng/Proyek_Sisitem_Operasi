@@ -233,7 +233,7 @@ Cara pemasangan ada di bagian [Cara Build](#-cara-build-dengan-cubic), pada sub-
 3. **Buat proyek di Cubic:** project directory `~/cubic-proyek`, pilih ISO lokal, isi Filename `host-container-mini.iso` dan Volume ID `HostContainerMini`.
 4. **Di terminal Cubic (chroot):** jalankan langkah berikut secara manual, atau sekaligus lewat skrip [`tahap 1/skrip/instalasi.sh`](tahap%201/skrip/instalasi.sh) (*drag-and-drop* `instalasi.sh`, `wallpaper-distro.jpg`, `login-bg.jpg`, dan `logo-distro.png` ke terminal Cubic, klik **Copy**, lalu `bash instalasi.sh`).
    1. Update repo (`universe`, `multiverse`)
-   2. Pasang XFCE + LightDM, hapus GNOME dan aplikasi berat
+   2. Pasang XFCE + LightDM, hapus GNOME dan aplikasi berat, termasuk `pulseaudio-module-bluetooth` dan `xdg-desktop-portal-gnome` (penyebab login lambat, lihat [Catatan](#-catatan-dan-kendala))
    3. Atur autologin
    4. Pasang wallpaper desktop dan background login, lalu arahkan `lightdm-gtk-greeter.conf`
    5. Buat tema Plymouth dengan logo baru, lalu `update-initramfs -u -k all`
@@ -268,7 +268,7 @@ Lalu Generate ulang dengan kernel `5.15.0-204-generic` dan kompresi `gzip`.
 
 ## ✅ Pengujian
 
-Pengujian dilakukan pada ISO hasil build ulang (`host-container-mini.iso`, tampilan baru) di VM baru VirtualBox (RAM 2 GB, disk virtual 25 GB), dimulai dari boot ISO lalu instalasi ke disk virtual. Gambar 1-14 (proses build) diambil pada build pertama tanggal 25 November 2026. Build ulang tanggal 28 November hanya mengganti wallpaper, background login, dan logo boot.
+Pengujian dilakukan pada ISO hasil build ulang (`host-container-mini.iso`, tampilan baru) di VM baru VirtualBox (RAM 4 GB, disk virtual 25 GB), dimulai dari boot ISO lalu instalasi ke disk virtual. Gambar 1-14 (proses build) diambil pada build pertama tanggal 25 November 2026. Build ulang tanggal 28 November hanya mengganti wallpaper, background login, dan logo boot.
 
 Keterangan status: ✅ sudah diuji dan ada buktinya, ⏳ belum diuji atau belum ada tangkapan layar.
 
@@ -307,6 +307,26 @@ Klik gambar untuk membukanya dalam ukuran penuh. Semua tangkapan layar ada di [`
   <tr>
     <td align="center" valign="top"><a href="tahap%201/screenshots/21.png"><img src="tahap%201/screenshots/21.png" width="250"><br><b>Gambar 21</b></a><br>Tampilan Utama Sistem Operasi</td>
     <td align="center" valign="top"><a href="tahap%201/screenshots/22.png"><img src="tahap%201/screenshots/22.png" width="250"><br><b>Gambar 22</b></a><br>Terminal</td>
+  </tr>
+</table>
+
+#### Pengujian fitur dan mode Live (Gambar 23-31)
+
+<table>
+  <tr>
+    <td align="center" valign="top"><a href="tahap%201/screenshots/23.png"><img src="tahap%201/screenshots/23.png" width="250"><br><b>Gambar 23</b></a><br><code>runc --version</code> dan <code>ip a</code></td>
+    <td align="center" valign="top"><a href="tahap%201/screenshots/24.png"><img src="tahap%201/screenshots/24.png" width="250"><br><b>Gambar 24</b></a><br><code>container-info 1</code> dengan dan tanpa <code>sudo</code></td>
+    <td align="center" valign="top"><a href="tahap%201/screenshots/25.png"><img src="tahap%201/screenshots/25.png" width="250"><br><b>Gambar 25</b></a><br><code>cat /etc/os-release</code></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="tahap%201/screenshots/26.png"><img src="tahap%201/screenshots/26.png" width="250"><br><b>Gambar 26</b></a><br>Jendela first-login</td>
+    <td align="center" valign="top"><a href="tahap%201/screenshots/27.png"><img src="tahap%201/screenshots/27.png" width="250"><br><b>Gambar 27</b></a><br>Mode Live</td>
+    <td align="center" valign="top"><a href="tahap%201/screenshots/28.png"><img src="tahap%201/screenshots/28.png" width="250"><br><b>Gambar 28</b></a><br>Mode Live</td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="tahap%201/screenshots/29.png"><img src="tahap%201/screenshots/29.png" width="250"><br><b>Gambar 29</b></a><br>Mode Live</td>
+    <td align="center" valign="top"><a href="tahap%201/screenshots/30.png"><img src="tahap%201/screenshots/30.png" width="250"><br><b>Gambar 30</b></a><br>Mode Live</td>
+    <td align="center" valign="top"><a href="tahap%201/screenshots/31.png"><img src="tahap%201/screenshots/31.png" width="250"><br><b>Gambar 31</b></a><br><code>container-info</code> dan <code>/etc/os-release</code> di mode Live</td>
   </tr>
 </table>
 
@@ -425,6 +445,8 @@ Proyek_Sisitem_Operasi/
 | VM terus boot ke mode Live, bukan ke sistem terinstal | ISO masih terpasang di Optical Drive | Matikan VM, lalu buka Settings → Storage dan kosongkan Optical Drive. Pasang ISO lagi hanya saat menguji mode Live |
 | Salin-tempel dari Windows ke VM uji tidak berfungsi | Clipboard Bersama VirtualBox belum aktif, atau versi Guest Additions di VM (paket Ubuntu `6.1.50`) tidak cocok dengan VirtualBox 7.x di Windows | Aktifkan Perangkat → Clipboard Bersama → Dua Arah. Bila masih gagal, pasang Guest Additions dari VirtualBox (Perangkat → Masukkan Image CD Guest Additions → `VBoxLinuxAdditions.run`). Di terminal Linux, tempel dengan `Ctrl+Shift+V`. Guest Additions hanya dipasang di VM uji, tidak ikut ISO |
 | VM dimatikan paksa ("Power off the machine") | Sama dengan mencabut listrik; ada risiko sistem file rusak | Sistem pulih sendiri berkat journaling ext4. Selanjutnya matikan lewat menu Shut Down, `sudo poweroff`, atau "Send the shutdown signal" |
+| Setelah menekan Log In, layar hanya menampilkan background login sekitar 25 detik sebelum wallpaper dan panel muncul | (1) PulseAudio menunggu layanan Bluetooth `org.bluez` sampai timeout 25 detik karena VM tidak punya adaptor Bluetooth (`service_start_timeout=25000ms` di `journalctl --user`). (2) `xdg-desktop-portal-gnome` sisa GNOME masih aktif dan error di XFCE | `apt purge -y pulseaudio-module-bluetooth xdg-desktop-portal-gnome`. Di VM uji timeout Bluetooth hilang setelah restart; perintah ini sudah dimasukkan ke `instalasi.sh` untuk build berikutnya. Background login yang terlihat lama hanyalah sisa gambar LightDM sampai XFCE selesai menggambar desktop |
+| Login dan desktop tetap terasa lambat di VM uji walau timeout Bluetooth sudah hilang | Log kernel berulang kali mencatat `hogged CPU` (`e1000_watchdog`, `blk_mq_run_work_fn`, `ata_sff_pio_task`): CPU virtual kekurangan tenaga dari host Windows, kemungkinan karena Hyper-V aktif (ikon kura-kura hijau di status bar VirtualBox) | Bukan masalah konfigurasi distro. Atur VM: Processor minimal 2 CPU dan Execution Cap 100%, Paravirtualization KVM, Video Memory 128 MB (VMSVGA). Bila Hyper-V aktif, mematikannya di Windows mempercepat VM, tetapi mengubah pengaturan keamanan Windows |
 
 ---
 
