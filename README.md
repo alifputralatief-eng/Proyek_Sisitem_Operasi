@@ -275,10 +275,10 @@ Keterangan status: ✅ sudah diuji dan ada buktinya, ⏳ belum diuji atau belum 
 | 3 | Installer berjalan: pilih keyboard, jenis instalasi (Minimal), dan pembuatan akun | ✅ | [Gambar 16](tahap%201/screenshots/16.png), [Gambar 17](tahap%201/screenshots/17.png), [Gambar 18](tahap%201/screenshots/18.png) |
 | 4 | Instalasi ke disk berhasil, login ke desktop XFCE dengan wallpaper kustom baru (sistem terinstal) | ✅ | [Gambar 21](tahap%201/screenshots/21.png), [Gambar 22](tahap%201/screenshots/22.png) |
 | 5 | Logo Plymouth baru muncul saat boot | ✅ | [Gambar 19](tahap%201/screenshots/19.png) |
-| 6 | Jendela first-login (sambutan, namespace, cgroup) | ⏳ | - |
-| 7 | `runc --version`, `ip a` | ⏳ | - |
-| 8 | `container-info 1` (dengan dan tanpa `sudo`) | ⏳ | - |
-| 9 | `cat /etc/os-release` menampilkan `NAME="Host Container Mini"` | ⏳ | - |
+| 6 | Jendela first-login (sambutan, namespace, cgroup) | ✅  | [Gambar 26](tahap%201/screenshots/26.png) |
+| 7 | `runc --version`, `ip a` | ✅  | [Gambar 23](tahap%201/screenshots/23.png) |
+| 8 | `container-info 1` (dengan dan tanpa `sudo`) | ✅  | [Gambar 24](tahap%201/screenshots/24.png) |
+| 9 | `cat /etc/os-release` menampilkan `NAME="Host Container Mini"` | ✅  | [Gambar 25](tahap%201/screenshots/25.png) |
 | 10 | Layar login LightDM dengan background login kustom (sistem terinstal) | ✅ | [Gambar 20](tahap%201/screenshots/20.png) |
 
 ### Galeri screenshot
