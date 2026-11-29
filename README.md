@@ -107,20 +107,22 @@ apt install -y runc iproute2 cgroup-tools containerd iptables bridge-utils busyb
 
 GNOME dan aplikasi berat dihapus agar sistem lebih ringan dan tidak bentrok dengan XFCE + LightDM.
 
-| Paket | Jenis | Alasan dihapus |
-|---|---|---|
-| `ubuntu-desktop` | Metapaket desktop GNOME | Diganti XFCE |
-| `gnome-shell` | Shell desktop GNOME | Diganti XFCE |
-| `gdm3` | Display manager GNOME | Diganti LightDM |
-| `libreoffice*` | Paket office | Berat dan tidak relevan dengan tema container |
-| `rhythmbox*` | Pemutar musik | Tidak relevan dengan tema |
-| `thunderbird*` | Klien email | Tidak relevan dengan tema |
-| `aisleriot` | Permainan kartu | Tidak relevan dengan tema |
-| `gnome-mahjongg` | Permainan | Tidak relevan dengan tema |
-| `gnome-mines` | Permainan | Tidak relevan dengan tema |
-| `gnome-sudoku` | Permainan | Tidak relevan dengan tema |
-| `pulseaudio-module-bluetooth` | Modul Bluetooth PulseAudio | Menyebabkan timeout 25 detik saat login bila tidak ada adaptor Bluetooth (ditambahkan dari hasil uji, untuk build berikutnya) |
-| `xdg-desktop-portal-gnome` | Portal desktop GNOME | Sisa GNOME yang error di XFCE; digantikan `xdg-desktop-portal-gtk` (ditambahkan dari hasil uji, untuk build berikutnya) |
+| No | Paket | Jenis | Alasan dihapus |
+|---|---|---|---|
+| 1 | `ubuntu-desktop` | Metapaket desktop GNOME | Diganti XFCE |
+| 2 | `gnome-shell` | Shell desktop GNOME | Diganti XFCE |
+| 3 | `gdm3` | Display manager GNOME | Diganti LightDM |
+| 4 | `libreoffice*` | Paket office | Berat dan tidak relevan dengan tema container |
+| 5 | `rhythmbox*` | Pemutar musik | Tidak relevan dengan tema |
+| 6 | `thunderbird*` | Klien email | Tidak relevan dengan tema |
+| 7 | `aisleriot` | Permainan kartu | Tidak relevan dengan tema |
+| 8 | `gnome-mahjongg` | Permainan | Tidak relevan dengan tema |
+| 9 | `gnome-mines` | Permainan | Tidak relevan dengan tema |
+| 10 | `gnome-sudoku` | Permainan | Tidak relevan dengan tema |
+| 11 | `pulseaudio-module-bluetooth` | Modul Bluetooth PulseAudio | Menyebabkan timeout 25 detik saat login bila tidak ada adaptor Bluetooth* |
+| 12 | `xdg-desktop-portal-gnome` | Portal desktop GNOME | Sisa GNOME yang error di XFCE; digantikan `xdg-desktop-portal-gtk`* |
+
+\* Ditambahkan dari hasil pengujian 29 November 2026. Sudah diterapkan di VM uji dan dimasukkan ke `instalasi.sh` untuk build berikutnya, tetapi belum ada di ISO build 28 November 2026.
 
 Perintah penghapusan:
 
