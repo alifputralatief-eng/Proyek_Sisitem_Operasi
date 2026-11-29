@@ -414,7 +414,7 @@ Proyek_Sisitem_Operasi/
     │   ├── 1.png
     │   ├── 2.png
     │   ├── ...
-    │   └── 32.png
+    │   └── 33.png
     │
     ├── skrip/
     │   └── instalasi.sh
