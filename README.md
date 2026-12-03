@@ -381,7 +381,7 @@ ISO berukuran 4,47 GiB sehingga tidak bisa diunggah ke GitHub (batas 100 MB per 
 
 | Item | Nilai |
 |---|---|
-| Link unduh | `ISI_LINK_GOOGLE_DRIVE_ATAU_ONEDRIVE` |
+| Link unduh | `https://drive.google.com/drive/folders/1eLRg6BnYWqquyWihvkxLRjotYkGPRzbk?usp=sharing` |
 | Nama file | `host-container-mini.iso` |
 | Ukuran | 4.801.540.096 byte |
 | MD5 | `c236a36c63c9756b8faa4756cb4a407f` |
