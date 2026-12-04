@@ -484,7 +484,7 @@ Keterangan status: ✅ sudah diuji dan ada buktinya, ⏳ belum diuji atau belum 
 | 12 | Perintah `container-info` dan `/etc/os-release` di mode Live | ✅ | [Gambar 31](tahap%201/screenshots/31.png) |
 | 13 | Pengujian lingkungan container mini menggunakan namespace dan chroot (`sudo unshare --pid --fork --mount-proc --uts --net --ipc --mount chroot /opt/container-mini/rootfs /bin/busybox sh`) untuk menjalankan BusyBox dengan root filesystem terpisah dan namespace terisolasi | ✅ | [Gambar 32](tahap%201/screenshots/32.png) |
 | 14 | Pengujian penggunaan perintah dasar Linux (`ls`, `pwd`, `cd`, `mkdir`, `touch`, `cp`, `mv`, `cat`, dan `rm`) di dalam lingkungan BusyBox | ✅ | [Gambar 33](tahap%201/screenshots/33.png) |
-| 15 | Pengujian Nano di dalam Rootfs Mini, termasuk membuka, menyimpan, dan membaca kembali berkas | ⏳ | Menunggu bukti |
+| 15 | Pengujian Nano di dalam Rootfs Mini, termasuk membuka, menyimpan, dan membaca kembali berkas | ✅ | [Gambar 34](tahap%201/screenshots/34.png)  |
 
 ### Galeri screenshot
 
