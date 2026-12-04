@@ -84,7 +84,7 @@ Ringkasan konfigurasi lengkap: [`tahap 1/konfigurasi/konfigurasi-sistem.txt`](ta
 |---|---|---|---|
 | **Tahap 1** | Remastering Ubuntu dengan Cubic, XFCE + LightDM, autologin, wallpaper, background login, Plymouth, 10 paket container, branding, skrip B3 | ✅ Selesai | [Folder `tahap 1/`](tahap%201/) |
 | **Pembaruan Tahap 1** | Penambahan Nano dan pembuatan Rootfs Mini berbasis Busybox pada skrp build berikutnya | ✅ Selesai|  [`instalasi.sh`](tahap%201/skrip/instalasi.sh) |
-| **Tahap 2** | Pengembangan lanjutan |**Pembaruan Tahap 1** |⏳ Dalam pengembangan dan pengujian - |
+| **Tahap 2** | Pengembangan lanjutan | ⏳ Dalam pengembangan dan pengujian |-|
 
 ---
 
