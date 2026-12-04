@@ -290,8 +290,8 @@ Keterangan status: ✅ sudah diuji dan ada buktinya, ⏳ belum diuji atau belum 
 | 10 | Layar login LightDM dengan background login kustom (sistem terinstal) | ✅ | [Gambar 20](tahap%201/screenshots/20.png) |
 | 11 | Mode Live (Try Host): boot dari ISO, autologin user `ubuntu`, desktop dan wallpaper kustom tampil | ✅ | [Gambar 27](tahap%201/screenshots/27.png), [Gambar 28](tahap%201/screenshots/28.png), [Gambar 15](tahap%201/screenshots/15.png), [Gambar 29](tahap%201/screenshots/29.png), dan [Gambar 30](tahap%201/screenshots/30.png)|
 | 12 | Perintah `container-info` dan `/etc/os-release` di mode Live | ✅ | [Gambar 31](tahap%201/screenshots/31.png) |
-|  |  | ✅ | [Gambar 32](tahap%201/screenshots/32.png) |
-|  |  | ✅ | [Gambar 33](tahap%201/screenshots/33.png) |
+| 13 | Pengujian lingkungan container mini menggunakan namespace dan chroot (sudo unshare --pid --fork --mount-proc --uts --net --ipc --mount chroot /tmp/container-mini/rootfs /bin/busybox sh) untuk menjalankan BusyBox dengan root filesystem terpisah dan namespace terisolasi| ✅ | [Gambar 32](tahap%201/screenshots/32.png) |
+| 14 | Pengujian penggunaan perintah dasar Linux (ls, pwd, cd, mkdir, touch, cp, mv, cat, dan rm) di dalam lingkungan BusyBox| ✅ | [Gambar 33](tahap%201/screenshots/33.png) |
 
 ### Galeri screenshot
 
