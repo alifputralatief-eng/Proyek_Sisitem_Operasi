@@ -90,7 +90,7 @@ Ringkasan konfigurasi lengkap: [`tahap 1/konfigurasi/konfigurasi-sistem.txt`](ta
 
 ## 📦 Paket yang Dipasang dan Dihapus
 
-### Paket Utama (ISO awal: 10 Paket)
+### Paket Distro (ISO awal: 10 Paket)
 
 | No | Paket | Fungsi | Alasan dipilih |
 |---|---|---|---|
