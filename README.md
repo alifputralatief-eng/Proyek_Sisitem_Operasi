@@ -17,15 +17,16 @@
 1. [Identitas Kelompok](#-identitas-kelompok)
 2. [Ringkasan Distro](#-ringkasan-distro)
 3. [Progres Pengembangan](#-progres-pengembangan)
-4. [Paket yang Dipasang dan Dihapus](#-paket-yang-dipasang-10-paket)
-5. [Fitur B3: Info Namespace dan Cgroup](#-fitur-b3-info-namespace-dan-cgroup)
-6. [Kustomisasi Tampilan](#-kustomisasi-tampilan)
-7. [Cara Build (Cubic)](#-cara-build-dengan-cubic)
-8. [Pengujian](#-pengujian)
-9. [Download ISO](#-download-iso)
-10. [Struktur Repositori](#-struktur-repositori)
-11. [Catatan dan Kendala](#-catatan-dan-kendala)
-12. [Sumber dan Referensi](#-sumber-dan-referensi)
+4. [Paket yang Dipasang dan Dihapus](#-paket-yang-dipasang-dan-dihapus)
+5. [Rootfs Mini Berbasis BusyBox](#-rootfs-mini-berbasis-busybox)
+6. [Fitur B3: Info Namespace dan Cgroup](#-fitur-b3-info-namespace-dan-cgroup)
+7. [Kustomisasi Tampilan](#-kustomisasi-tampilan)
+8. [Cara Build (Cubic)](#-cara-build-dengan-cubic)
+9. [Pengujian](#-pengujian)
+10. [Download ISO](#-download-iso)
+11. [Struktur Repositori](#-struktur-repositori)
+12. [Catatan dan Kendala](#-catatan-dan-kendala)
+13. [Sumber dan Referensi](#-sumber-dan-referensi)
 
 ---
 
@@ -65,11 +66,15 @@
 | Boot splash | Plymouth tema kustom `distro-splash` |
 | Autologin | Ya, hanya untuk mode Live (user `ubuntu`, sesi XFCE). Sistem terinstal meminta sandi |
 | Fitur khusus | **B3**: info namespace dan cgroup suatu proses |
+| Lingkungan tambahan | Rootfs Mini berbasis BusyBox (pembaruan build berikutnya) |
+| Editor teks tambahan | Nano (pembaruan build berikutnya) |
 | Zona waktu | Asia/Makassar |
 | Alat build | Cubic (Custom Ubuntu ISO Creator) |
 | Ukuran ISO | 4,47 GiB (4.801.540.096 byte) |
 
 Ringkasan konfigurasi lengkap: [`tahap 1/konfigurasi/konfigurasi-sistem.txt`](tahap%201/konfigurasi/konfigurasi-sistem.txt).
+
+**Catatan:** Nano dan Rootfs Mini merupakan pembaruan pada skrip build berikutnya. Keduanya belum dianggap tersedia pada ISO build 28 November 2026.
 
 ---
 
@@ -78,11 +83,14 @@ Ringkasan konfigurasi lengkap: [`tahap 1/konfigurasi/konfigurasi-sistem.txt`](ta
 | Tahap | Fokus | Status | Dokumentasi |
 |---|---|---|---|
 | **Tahap 1** | Remastering Ubuntu dengan Cubic, XFCE + LightDM, autologin, wallpaper, background login, Plymouth, 10 paket container, branding, skrip B3 | ✅ Selesai | [Folder `tahap 1/`](tahap%201/) |
+| **Pembaruan Tahap 1** | Penambahan Nano dan pembuatan Rootfs Mini berbasis BusyBox pada skrip build berikutnya | ⏳ Dalam pengembangan dan pengujian | [`instalasi.sh`](tahap%201/skrip/instalasi.sh) |
 | **Tahap 2** | Pengembangan lanjutan | ⏳ Menyusul | - |
 
 ---
 
-## 📦 Paket yang Dipasang (10 Paket)
+## 📦 Paket yang Dipasang dan Dihapus
+
+### Paket Utama (ISO awal: 10 Paket)
 
 | No | Paket | Fungsi | Alasan dipilih |
 |---|---|---|---|
@@ -97,11 +105,20 @@ Ringkasan konfigurasi lengkap: [`tahap 1/konfigurasi/konfigurasi-sistem.txt`](ta
 | 9 | `htop` | Monitor proses | Memantau penggunaan sumber daya |
 | 10 | `vim` | Editor teks | Menyunting konfigurasi |
 
-Perintah pemasangan:
+### Tambahan Paket untuk Build Berikutnya
+
+| No | Paket | Fungsi | Alasan dipilih |
+|---|---|---|---|
+| 11 | `nano` | Editor teks terminal | Memudahkan penyuntingan berkas di dalam Rootfs Mini |
+
+Perintah pemasangan untuk build berikutnya:
 
 ```bash
-apt install -y runc iproute2 cgroup-tools containerd iptables bridge-utils busybox curl htop vim
+apt install -y runc iproute2 cgroup-tools containerd iptables \
+  bridge-utils busybox curl htop vim nano
 ```
+
+**Catatan:** ISO build 28 November 2026 masih menggunakan 10 paket utama. Nano merupakan tambahan pada skrip build berikutnya sehingga jumlah paket utama pada konfigurasi baru menjadi 11.
 
 ### Paket yang Dihapus
 
@@ -130,12 +147,178 @@ Perintah penghapusan:
 apt purge -y ubuntu-desktop gnome-shell gdm3 \
   libreoffice* rhythmbox* thunderbird* \
   aisleriot gnome-mahjongg gnome-mines gnome-sudoku
+
 apt autoremove -y
 ```
 
 Setelah itu `ubiquity`, `ubiquity-frontend-gtk`, dan `casper` dipasang ulang agar installer dan mode Live tetap utuh.
 
 Daftar lengkap (termasuk paket dasar sistem): [`tahap 1/daftar-paket.txt`](tahap%201/daftar-paket.txt).
+
+---
+
+## 🐳 Rootfs Mini Berbasis BusyBox
+
+Rootfs Mini merupakan lingkungan filesystem sederhana berbasis BusyBox yang dikembangkan untuk mempelajari konsep dasar container pada Linux.
+
+Lingkungan ini dibuat secara terpisah dari filesystem utama Ubuntu dan ditempatkan pada direktori:
+
+```bash
+/opt/container-mini/rootfs
+```
+
+### A. Struktur Rootfs Mini
+
+```text
+rootfs/
+├── bin/
+│   ├── busybox
+│   ├── sh
+│   ├── ls
+│   ├── pwd
+│   ├── cd
+│   ├── mkdir
+│   ├── touch
+│   ├── cp
+│   ├── mv
+│   ├── cat
+│   ├── rm
+│   └── nano
+├── etc/
+│   └── passwd
+├── lib/
+│   ├── libc.so.6
+│   ├── libncursesw.so.6
+│   ├── libtinfo.so.6
+│   └── terminfo/
+├── lib64/
+│   └── ld-linux-x86-64.so.2
+├── proc/
+├── root/
+└── kelompok_2/
+```
+
+Struktur aktual dapat bertambah sesuai kebutuhan library dan pengujian.
+
+### B. Komponen Rootfs Mini
+
+| Komponen | Fungsi |
+|---|---|
+| `bin/busybox` | Menyediakan berbagai perintah dasar Linux |
+| `bin/` | Menyimpan BusyBox dan tautan perintahnya |
+| `bin/nano` | Editor teks terminal |
+| `etc/passwd` | Informasi akun root |
+| `lib/` | Library yang dibutuhkan program |
+| `lib64/` | Dynamic linker |
+| `lib/terminfo/` | Informasi terminal yang dibutuhkan Nano |
+| `proc/` | Titik pemasangan procfs |
+| `root/` | Direktori home root |
+| `kelompok_2/` | Direktori kerja pengujian |
+
+### C. Menjalankan Rootfs Mini
+
+Rootfs Mini dijalankan menggunakan kombinasi `unshare` dan `chroot`.
+
+```bash
+sudo unshare --pid --fork --mount-proc --uts --net --ipc --mount \
+  chroot /opt/container-mini/rootfs /bin/busybox sh
+```
+
+Fungsi masing-masing opsi:
+
+| Opsi | Fungsi |
+|---|---|
+| `unshare` | Membuat namespace baru |
+| `--pid` | Membuat PID namespace baru |
+| `--fork` | Membuat proses anak |
+| `--mount-proc` | Memasang procfs pada namespace baru |
+| `--uts` | Mengisolasi hostname dan domain name |
+| `--net` | Membuat network namespace baru |
+| `--ipc` | Membuat IPC namespace baru |
+| `--mount` | Membuat mount namespace baru |
+| `chroot` | Mengubah direktori root yang terlihat oleh proses |
+| `/bin/busybox sh` | Menjalankan shell BusyBox |
+
+Ketika berhasil masuk, prompt terminal akan berubah menjadi:
+
+```text
+/ #
+```
+
+Hal tersebut menunjukkan bahwa shell BusyBox sedang berjalan di lingkungan Rootfs Mini.
+
+### D. Pengujian Perintah Dasar Linux
+
+Pengujian dilakukan di dalam shell BusyBox untuk membuktikan bahwa perintah dasar Linux dapat digunakan.
+
+Contoh pengujian:
+
+```bash
+pwd
+ls
+
+mkdir latihan
+cd latihan
+
+touch catatan.txt
+echo "Pengujian Rootfs Mini" > catatan.txt
+
+cat catatan.txt
+
+cp catatan.txt salinan.txt
+mv salinan.txt hasil.txt
+
+ls
+
+rm hasil.txt
+
+cd /
+```
+
+Perintah tersebut digunakan untuk membuktikan fungsi dasar pengelolaan berkas dan direktori di dalam Rootfs Mini.
+
+### E. Pengujian Nano
+
+Nano digunakan untuk menyunting berkas teks di dalam Rootfs Mini.
+
+Sebelum menjalankan Nano, variabel terminal perlu disesuaikan:
+
+```bash
+export TERM=xterm-256color
+```
+
+Kemudian jalankan:
+
+```bash
+cd /kelompok_2
+nano distro.txt
+```
+
+Untuk menyimpan berkas:
+
+1. Tekan `Ctrl + O`.
+2. Tekan `Enter`.
+3. Tekan `Ctrl + X` untuk keluar.
+
+Verifikasi isi berkas:
+
+```bash
+cat distro.txt
+```
+
+Pengujian Nano dinyatakan berhasil apabila editor dapat dibuka, berkas dapat disimpan, dan isinya dapat dibaca kembali.
+
+### F. Hubungan Rootfs, Namespace, dan Chroot
+
+Ketiga komponen tersebut memiliki fungsi berbeda:
+
+- **Rootfs:** menyediakan struktur filesystem yang digunakan oleh proses di dalam lingkungan.
+- **Namespace:** memberikan isolasi terhadap sumber daya tertentu, seperti proses, jaringan, hostname, IPC, dan mount.
+- **Chroot:** mengubah direktori root yang terlihat oleh proses dan turunannya.
+
+Kombinasi tersebut digunakan sebagai demonstrasi konsep dasar container Linux. `chroot` sendiri bukan mekanisme keamanan container yang lengkap.
+
+**Catatan:** Rootfs Mini bukan pengganti init system utama Ubuntu. Host Container Mini tetap menggunakan systemd sebagai init system.
 
 ---
 
@@ -161,7 +344,7 @@ container-info <PID>    # untuk proses lain
 
 Contoh keluaran `container-info 1`:
 
-```
+```text
 === Namespace PID 1 ===
 lrwxrwxrwx 1 root root 0 ... cgroup -> 'cgroup:[4026532321]'
 lrwxrwxrwx 1 root root 0 ... ipc    -> 'ipc:[4026532319]'
@@ -216,6 +399,7 @@ Cara pemasangan ada di bagian [Cara Build](#-cara-build-dengan-cubic), pada sub-
 ## 🔧 Cara Build dengan Cubic
 
 ### Persiapan
+
 - VM Ubuntu 22.04 di VirtualBox: RAM 3 GB, 2 CPU, disk 50 GB.
 - Shared folder VirtualBox (Guest Additions terpasang).
 - Bahan: ISO `ubuntu-22.04.5-desktop-amd64.iso`, `logo-distro.png`, `wallpaper-distro.jpg`, `login-bg.jpg`.
@@ -223,26 +407,34 @@ Cara pemasangan ada di bagian [Cara Build](#-cara-build-dengan-cubic), pada sub-
 ### Langkah singkat
 
 1. **Salin bahan ke disk VM** (jangan jalankan Cubic langsung di shared folder):
+
    ```bash
    mkdir -p ~/cubic-proyek ~/assets
    rsync -ah --progress /media/sf_Proyek_5/ubuntu-22.04.5-desktop-amd64.iso ~/cubic-proyek/
    cp /media/sf_Proyek_5/logo-distro.png /media/sf_Proyek_5/wallpaper-distro.jpg /media/sf_Proyek_5/login-bg.jpg ~/assets/
    ```
+
 2. **Pasang Cubic:**
+
    ```bash
    sudo apt-add-repository universe
    sudo apt-add-repository ppa:cubic-wizard/release
    sudo apt update && sudo apt install -y cubic
    ```
+
 3. **Buat proyek di Cubic:** project directory `~/cubic-proyek`, pilih ISO lokal, isi Filename `host-container-mini.iso` dan Volume ID `HostContainerMini`.
+
 4. **Di terminal Cubic (chroot):** jalankan langkah berikut secara manual, atau sekaligus lewat skrip [`tahap 1/skrip/instalasi.sh`](tahap%201/skrip/instalasi.sh) (*drag-and-drop* `instalasi.sh`, `wallpaper-distro.jpg`, `login-bg.jpg`, dan `logo-distro.png` ke terminal Cubic, klik **Copy**, lalu `bash instalasi.sh`).
-   1. Update repo (`universe`, `multiverse`)
-   2. Pasang XFCE + LightDM, hapus GNOME dan aplikasi berat, termasuk `pulseaudio-module-bluetooth` dan `xdg-desktop-portal-gnome` (penyebab login lambat, lihat [Catatan](#-catatan-dan-kendala))
-   3. Atur autologin
-   4. Pasang wallpaper desktop dan background login, lalu arahkan `lightdm-gtk-greeter.conf`
-   5. Buat tema Plymouth dengan logo baru, lalu `update-initramfs -u -k all`
-   6. Pasang 10 paket, branding, zona waktu, skrip B3
-   7. Bersihkan cache (`apt clean`)
+
+   1. Update repo (`universe`, `multiverse`).
+   2. Pasang XFCE + LightDM, hapus GNOME dan aplikasi berat, termasuk `pulseaudio-module-bluetooth` dan `xdg-desktop-portal-gnome` (penyebab login lambat, lihat [Catatan](#-catatan-dan-kendala)).
+   3. Atur autologin.
+   4. Pasang wallpaper desktop dan background login, lalu arahkan `lightdm-gtk-greeter.conf`.
+   5. Buat tema Plymouth dengan logo baru, lalu `update-initramfs -u -k all`.
+   6. Pasang paket utama, branding, zona waktu, skrip B3. ISO awal menggunakan 10 paket; skrip build berikutnya menambahkan Nano sehingga menjadi 11 paket.
+   7. Pada pembaruan skrip build berikutnya, buat Rootfs Mini berbasis BusyBox di `/opt/container-mini/rootfs`.
+   8. Bersihkan cache (`apt clean`).
+
 5. **Generate:** tab Packages dibiarkan default, tab Kernel pilih `5.15.0-204-generic`, tab Compression pilih `gzip`, lalu klik **Generate**.
 
 ### Mengganti tampilan pada proyek yang sudah ada
@@ -277,21 +469,22 @@ Pengujian dilakukan pada ISO hasil build ulang (`host-container-mini.iso`, tampi
 Keterangan status: ✅ sudah diuji dan ada buktinya, ⏳ belum diuji atau belum ada tangkapan layar.
 
 | No | Yang diuji | Hasil | Bukti |
-|----|------------|:-----:|-------|
+|---|---|:---:|---|
 | 1 | Proses build ISO di Cubic (terminal chroot, `update-initramfs`, Generate) | ✅ | [Gambar 1](tahap%201/screenshots/1.png) sampai [Gambar 14](tahap%201/screenshots/14.png) |
 | 2 | ISO baru bisa boot dan layar Welcome installer tampil | ✅ | [Gambar 15](tahap%201/screenshots/15.png) |
 | 3 | Installer berjalan: pilih keyboard, jenis instalasi (Minimal), dan pembuatan akun | ✅ | [Gambar 16](tahap%201/screenshots/16.png), [Gambar 17](tahap%201/screenshots/17.png), [Gambar 18](tahap%201/screenshots/18.png) |
 | 4 | Instalasi ke disk berhasil, login ke desktop XFCE dengan wallpaper kustom baru (sistem terinstal) | ✅ | [Gambar 21](tahap%201/screenshots/21.png), [Gambar 22](tahap%201/screenshots/22.png) |
 | 5 | Logo Plymouth baru muncul saat boot | ✅ | [Gambar 19](tahap%201/screenshots/19.png) |
-| 6 | Jendela first-login (sambutan, namespace, cgroup) | ✅  | [Gambar 26](tahap%201/screenshots/26.png) |
-| 7 | `runc --version`, `ip a` | ✅  | [Gambar 23](tahap%201/screenshots/23.png) |
-| 8 | `container-info 1` (dengan dan tanpa `sudo`) | ✅  | [Gambar 24](tahap%201/screenshots/24.png) |
-| 9 | `cat /etc/os-release` menampilkan `NAME="Host Container Mini"` | ✅  | [Gambar 25](tahap%201/screenshots/25.png) |
+| 6 | Jendela first-login (sambutan, namespace, cgroup) | ✅ | [Gambar 26](tahap%201/screenshots/26.png) |
+| 7 | `runc --version`, `ip a` | ✅ | [Gambar 23](tahap%201/screenshots/23.png) |
+| 8 | `container-info 1` (dengan dan tanpa `sudo`) | ✅ | [Gambar 24](tahap%201/screenshots/24.png) |
+| 9 | `cat /etc/os-release` menampilkan `NAME="Host Container Mini"` | ✅ | [Gambar 25](tahap%201/screenshots/25.png) |
 | 10 | Layar login LightDM dengan background login kustom (sistem terinstal) | ✅ | [Gambar 20](tahap%201/screenshots/20.png) |
-| 11 | Mode Live (Try Host): boot dari ISO, autologin user `ubuntu`, desktop dan wallpaper kustom tampil | ✅ | [Gambar 27](tahap%201/screenshots/27.png), [Gambar 28](tahap%201/screenshots/28.png), [Gambar 15](tahap%201/screenshots/15.png), [Gambar 29](tahap%201/screenshots/29.png), dan [Gambar 30](tahap%201/screenshots/30.png)|
+| 11 | Mode Live (Try Host): boot dari ISO, autologin user `ubuntu`, desktop dan wallpaper kustom tampil | ✅ | [Gambar 27](tahap%201/screenshots/27.png), [Gambar 28](tahap%201/screenshots/28.png), [Gambar 15](tahap%201/screenshots/15.png), [Gambar 29](tahap%201/screenshots/29.png), dan [Gambar 30](tahap%201/screenshots/30.png) |
 | 12 | Perintah `container-info` dan `/etc/os-release` di mode Live | ✅ | [Gambar 31](tahap%201/screenshots/31.png) |
-| 13 | Pengujian lingkungan container mini menggunakan namespace dan chroot (sudo unshare --pid --fork --mount-proc --uts --net --ipc --mount chroot /opt/container-mini/rootfs /bin/busybox sh) untuk menjalankan BusyBox dengan root filesystem terpisah dan namespace terisolasi| ✅ | [Gambar 32](tahap%201/screenshots/32.png) |
-| 14 | Pengujian penggunaan perintah dasar Linux (ls, pwd, cd, mkdir, touch, cp, mv, cat, dan rm) di dalam lingkungan BusyBox| ✅ | [Gambar 33](tahap%201/screenshots/33.png) |
+| 13 | Pengujian lingkungan container mini menggunakan namespace dan chroot (`sudo unshare --pid --fork --mount-proc --uts --net --ipc --mount chroot /opt/container-mini/rootfs /bin/busybox sh`) untuk menjalankan BusyBox dengan root filesystem terpisah dan namespace terisolasi | ✅ | [Gambar 32](tahap%201/screenshots/32.png) |
+| 14 | Pengujian penggunaan perintah dasar Linux (`ls`, `pwd`, `cd`, `mkdir`, `touch`, `cp`, `mv`, `cat`, dan `rm`) di dalam lingkungan BusyBox | ✅ | [Gambar 33](tahap%201/screenshots/33.png) |
+| 15 | Pengujian Nano di dalam Rootfs Mini, termasuk membuka, menyimpan, dan membaca kembali berkas | ⏳ | Menunggu bukti |
 
 ### Galeri screenshot
 
@@ -302,12 +495,12 @@ Klik gambar untuk membukanya dalam ukuran penuh. Semua tangkapan layar ada di [`
 <table>
   <tr>
     <td align="center" valign="top"><a href="tahap%201/screenshots/15.png"><img src="tahap%201/screenshots/15.png" width="250"><br><b>Gambar 15</b></a><br>Layar Welcome installer</td>
-    <td align="center" valign="top"><a href="tahap%201/screenshots/16.png"><img src="tahap%201/screenshots/16.png" width="250"><br><b>Gambar 16</b></a><br> Keyboard layout </td>
+    <td align="center" valign="top"><a href="tahap%201/screenshots/16.png"><img src="tahap%201/screenshots/16.png" width="250"><br><b>Gambar 16</b></a><br>Keyboard layout</td>
     <td align="center" valign="top"><a href="tahap%201/screenshots/17.png"><img src="tahap%201/screenshots/17.png" width="250"><br><b>Gambar 17</b></a><br>Minimal installation</td>
   </tr>
   <tr>
     <td align="center" valign="top"><a href="tahap%201/screenshots/18.png"><img src="tahap%201/screenshots/18.png" width="250"><br><b>Gambar 18</b></a><br>Memasukkan username dan password</td>
-    <td align="center" valign="top"><a href="tahap%201/screenshots/19.png"><img src="tahap%201/screenshots/19.png" width="250"><br><b>Gambar 19</b></a><br>Tampilan Logo </td>
+    <td align="center" valign="top"><a href="tahap%201/screenshots/19.png"><img src="tahap%201/screenshots/19.png" width="250"><br><b>Gambar 19</b></a><br>Tampilan Logo</td>
     <td align="center" valign="top"><a href="tahap%201/screenshots/20.png"><img src="tahap%201/screenshots/20.png" width="250"><br><b>Gambar 20</b></a><br>Tampilan Login</td>
   </tr>
   <tr>
@@ -316,7 +509,7 @@ Klik gambar untuk membukanya dalam ukuran penuh. Semua tangkapan layar ada di [`
   </tr>
 </table>
 
-#### Pengujian fitur dan mode Live (Gambar 23-31)
+#### Pengujian fitur dan mode Live (Gambar 23-33)
 
 <table>
   <tr>
@@ -335,7 +528,8 @@ Klik gambar untuk membukanya dalam ukuran penuh. Semua tangkapan layar ada di [`
     <td align="center" valign="top"><a href="tahap%201/screenshots/31.png"><img src="tahap%201/screenshots/31.png" width="250"><br><b>Gambar 31</b></a><br><code>container-info</code> dan <code>/etc/os-release</code> di mode Live</td>
   </tr>
   <tr>
-    <td align="center" valign="top"><a href="tahap%201/screenshots/32.png"><img src="tahap%201/screenshots/32.png" width="250"><br><b>Gambar 32</b></a><br>BusyBox di initramfs dan sebagai PID 1 container</td>
+    <td align="center" valign="top"><a href="tahap%201/screenshots/32.png"><img src="tahap%201/screenshots/32.png" width="250"><br><b>Gambar 32</b></a><br>Pengujian Rootfs Mini menggunakan BusyBox, namespace, dan chroot</td>
+    <td align="center" valign="top"><a href="tahap%201/screenshots/33.png"><img src="tahap%201/screenshots/33.png" width="250"><br><b>Gambar 33</b></a><br>Pengujian perintah dasar Linux di dalam BusyBox</td>
   </tr>
 </table>
 
@@ -398,7 +592,7 @@ Windows (PowerShell): `Get-FileHash host-container-mini.iso -Algorithm MD5`
 
 ## 📂 Struktur Repositori
 
-```
+```text
 Proyek_Sisitem_Operasi/
 ├── README.md
 └── tahap 1/
@@ -426,7 +620,7 @@ Proyek_Sisitem_Operasi/
 |---|---|
 | `tahap 1/assets/` | Logo boot splash, wallpaper desktop, dan background layar login |
 | `tahap 1/konfigurasi/konfigurasi-sistem.txt` | Ringkasan konfigurasi sistem |
-| `tahap 1/screenshots/` | Dokumentasi proses build dan pengujian (`1.png` sampai `32.png`) |
+| `tahap 1/screenshots/` | Dokumentasi proses build dan pengujian (`1.png` sampai `33.png`) |
 | `tahap 1/skrip/instalasi.sh` | Seluruh perintah build di chroot Cubic |
 | `tahap 1/daftar-paket.txt` | Daftar paket dan alasan pemilihan |
 
@@ -440,37 +634,5 @@ Proyek_Sisitem_Operasi/
 | Salinan ISO terhenti di tengah | `Ctrl+C` tertekan / disk VM penuh | Perbesar disk, salin ulang dengan `rsync --progress` |
 | Disk VM kurang untuk Cubic | Disk awal hanya 20 GB | Perbesar ke 50 GB (Virtual Media Manager + GParted) |
 | Peringatan `cryptsetup` saat `update-initramfs` | Lingkungan chroot tidak punya `/dev/sda3` | Aman diabaikan |
-| Init system | Ubuntu memakai systemd, bukan BusyBox init. Desktop XFCE, LightDM (`systemd-logind`), PulseAudio, NetworkManager, installer Ubiquity, dan mode Live (casper) bergantung pada systemd, sehingga mengganti init sistem dengan BusyBox akan merusak desktop dan installer | Init sistem tetap systemd. BusyBox dipakai di dua tempat: (1) di initramfs untuk tahap awal boot sebelum systemd mengambil alih, dan (2) sebagai PID 1 di dalam container/PID namespace (`unshare --pid`). Keduanya terbukti di [Gambar 32](tahap%201/screenshots/32.png). Konfirmasi ke dosen bila BusyBox harus menjadi init sistem |
-| Layar login terpotong atau melompat ukuran setelah Log In (background login tertinggal di pojok) | Guest Additions mengubah resolusi VM mengikuti jendela setelah login, sehingga layar login (resolusi bawaan) dan desktop (resolusi tersimpan) berbeda | Khusus VM uji: matikan Tilik → Otomatis Ubah Ukuran Tampilan Guest, lalu samakan resolusi layar login dan desktop di 1600×900 lewat `/etc/lightdm/lightdm.conf.d/60-resolusi.conf` berisi `display-setup-script=xrandr --output Virtual1 --mode 1600x900`, dan Settings → Display = 1600x900. Tidak dimasukkan ke ISO karena nama output dan resolusi bergantung pada VM/monitor |
-| `Permission denied` pada `container-info 1` | `/proc/1/ns` hanya bisa dibaca root | Jalankan `sudo container-info 1` |
-| `PRETTY_NAME` bukan "Host Container Mini" | Cubic menimpa deskripsi rilis saat generate ISO | `NAME` tetap "Host Container Mini"; `PRETTY_NAME` mengikuti Volume ID dan waktu build Cubic |
-| Kernel sistem terinstal `6.8.0-149-generic`, bukan `5.15.0-204-generic` | Opsi "Download updates while installing Host" dicentang saat instalasi ([Gambar 17](tahap%201/screenshots/17.png)), sehingga installer mengunduh kernel HWE yang lebih baru | Dicatat saja. ISO dan sesi Live tetap memakai 5.15; fitur container tetap berjalan di 6.8 ([Gambar 26](tahap%201/screenshots/26.png)). Untuk mempertahankan 5.15, hilangkan centang opsi tersebut saat instalasi |
-| Logo dan background tidak berubah setelah build ulang | Berkas lama belum terhapus, atau `update-initramfs` terlewat | Hapus berkas lama dengan `rm -f` sebelum menyalin yang baru, lalu jalankan `update-initramfs -u -k all` setelah mengganti logo |
-| Desktop akun uji masih menampilkan wallpaper lama | Pengaturan XFCE sudah tersimpan sejak login pertama | Klik kanan desktop, pilih Desktop Settings, lalu pilih `wallpaper-distro.jpg` |
-| Sistem terinstal langsung masuk desktop tanpa meminta sandi | Berkas `50-live-autologin.conf` (untuk mode Live, `autologin-user=ubuntu`, `autologin-user-timeout=0`) ikut tersalin ke sistem terinstal | Di VM uji dinonaktifkan dengan mengganti nama: `sudo mv /etc/lightdm/lightdm.conf.d/50-live-autologin.conf /etc/lightdm/lightdm.conf.d/50-live-autologin.conf.bak`. LightDM hanya membaca berkas berakhiran `.conf`. Perbaikan permanen di ISO (hook Ubiquity untuk menghapus berkas ini setelah instalasi) belum diuji |
-| Background layar login berganti sendiri menjadi wallpaper desktop sebelum tombol Log In ditekan | Bawaan `lightdm-gtk-greeter`: setelah pengguna dipilih, greeter menampilkan background desktop milik pengguna itu | Tambahkan `user-background=false` di bawah `[greeter]`: `sudo sed -i '/^\[greeter\]/a user-background=false' /etc/lightdm/lightdm-gtk-greeter.conf`. Di VM uji sudah diterapkan; agar permanen, perintah ini sudah dimasukkan ke `instalasi.sh` untuk build berikutnya |
-| Perintah `mv`, `tee`, dan `cat` gagal (`No such file or directory`) | Salah ketik jalur, misalnya `/etc/lightdm.conf.d/` (seharusnya `/etc/lightdm/lightdm.conf.d/`) atau `/ect/` (seharusnya `/etc/`) | Masuk dulu ke foldernya dengan `cd`, lalu cek hasil dengan `ls` dan `cat`. Sebisa mungkin salin-tempel perintah, jangan diketik manual |
-| Jendela first-login tidak muncul saat `first-login.sh` dijalankan ulang | Skrip membuat penanda `~/.first_login_done` setelah tampil pertama kali, lalu berhenti bila penanda itu ada | Memang dirancang begitu. Untuk menampilkan ulang: `rm ~/.first_login_done`, lalu jalankan `/usr/local/bin/first-login.sh` atau Log Out dan login lagi |
-| Jendela first-login tidak bisa diketik perintah | Jendela dibuka dengan `xfce4-terminal --hold`, hanya untuk menampilkan informasi | Tutup jendela itu, lalu ketik perintah di terminal biasa |
-| VM terus boot ke mode Live, bukan ke sistem terinstal | ISO masih terpasang di Optical Drive | Matikan VM, lalu buka Settings → Storage dan kosongkan Optical Drive. Pasang ISO lagi hanya saat menguji mode Live |
-| Salin-tempel dari Windows ke VM uji tidak berfungsi | Clipboard Bersama VirtualBox belum aktif, atau versi Guest Additions di VM (paket Ubuntu `6.1.50`) tidak cocok dengan VirtualBox 7.x di Windows | Aktifkan Perangkat → Clipboard Bersama → Dua Arah. Bila masih gagal, pasang Guest Additions dari VirtualBox (Perangkat → Masukkan Image CD Guest Additions → `VBoxLinuxAdditions.run`). Di terminal Linux, tempel dengan `Ctrl+Shift+V`. Guest Additions hanya dipasang di VM uji, tidak ikut ISO |
-| VM dimatikan paksa ("Power off the machine") | Sama dengan mencabut listrik; ada risiko sistem file rusak | Sistem pulih sendiri berkat journaling ext4. Selanjutnya matikan lewat menu Shut Down, `sudo poweroff`, atau "Send the shutdown signal" |
-| Setelah menekan Log In, layar hanya menampilkan background login sekitar 25 detik sebelum wallpaper dan panel muncul | (1) PulseAudio menunggu layanan Bluetooth `org.bluez` sampai timeout 25 detik karena VM tidak punya adaptor Bluetooth (`service_start_timeout=25000ms` di `journalctl --user`). (2) `xdg-desktop-portal-gnome` sisa GNOME masih aktif dan error di XFCE | `apt purge -y pulseaudio-module-bluetooth xdg-desktop-portal-gnome`. Di VM uji timeout Bluetooth hilang setelah restart; perintah ini sudah dimasukkan ke `instalasi.sh` untuk build berikutnya. Background login yang terlihat lama hanyalah sisa gambar LightDM sampai XFCE selesai menggambar desktop |
-| Login dan desktop tetap terasa lambat di VM uji walau timeout Bluetooth sudah hilang | Log kernel berulang kali mencatat `hogged CPU` (`e1000_watchdog`, `blk_mq_run_work_fn`, `ata_sff_pio_task`): CPU virtual kekurangan tenaga dari host Windows, kemungkinan karena Hyper-V aktif (ikon kura-kura hijau di status bar VirtualBox) | Bukan masalah konfigurasi distro. Atur VM: Processor minimal 2 CPU dan Execution Cap 100%, Paravirtualization KVM, Video Memory 128 MB (VMSVGA). Bila Hyper-V aktif, mematikannya di Windows mempercepat VM, tetapi mengubah pengaturan keamanan Windows |
-
----
-
-## 📚 Sumber dan Referensi
-
-- Panduan Build Distro Kustom Tahap 1 (dosen pengampu, mata kuliah Sistem Operasi).
-- Ubuntu 22.04.5 LTS (Canonical) sebagai base. Nama dan logo "Ubuntu" tidak dipakai sebagai merek distro ini.
-- Cubic (Custom Ubuntu ISO Creator) sebagai alat remaster.
-- Logo, wallpaper, dan background login dibuat dengan bantuan AI (Claude, Anthropic), dengan tema paus pembawa container yang terinspirasi dari tema container/Docker. Gambar dibuat sendiri, bukan logo resmi Docker.
-- Skrip `first-login.sh` dan `container-info` disusun dengan bantuan AI berdasarkan panduan Tahap 1.
-- Dokumentasi ini (README) disusun dengan bantuan AI dari data build dan pengujian kelompok. Semua tangkapan layar berasal dari VM kelompok sendiri.
-
----
-
-## 📜 Lisensi
-
-Distro ini adalah turunan Ubuntu dan mengikuti lisensi masing-masing paket yang disertakan. Proyek dibuat untuk keperluan pendidikan.
+| Init system | Ubuntu memakai systemd, bukan BusyBox init. Desktop XFCE, LightDM (`systemd-logind`), PulseAudio, NetworkManager, installer Ubiquity, dan mode Live (casper) bergantung pada systemd, sehingga mengganti init sistem dengan BusyBox akan merusak desktop dan installer | Init sistem tetap systemd. BusyBox dipakai di dua tempat: (1) di initramfs untuk tahap awal boot sebelum systemd mengambil alih, dan (2) sebagai shell di dalam Rootfs Mini/PID namespace menggunakan `unshare`. Pengujian Rootfs Mini menggunakan BusyBox dan chroot didokumentasikan di Gambar 32. Konfirmasi ke dosen bila BusyBox harus menjadi init sistem |
+| Layar login terpotong atau melompat ukuran setelah Log In (background login tertinggal di pojok) | Guest Additions mengubah resolusi VM mengikuti jendela setelah login, sehingga layar login (resolusi bawaan) dan desktop (resolusi tersimpan) berbeda | Khusus VM uji: matikan Tilik → Otomatis Ubah Ukuran Tampilan Guest, lalu samakan resol
