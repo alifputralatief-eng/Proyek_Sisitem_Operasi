@@ -1,71 +1,123 @@
-DAFTAR PAKET - HOST CONTAINER MINI (TAHAP 1)
+# DAFTAR PAKET - HOST CONTAINER MINI (TAHAP 1)
 ============================================
 
-A. 10 PAKET UTAMA SESUAI TEMA (distro pengembang container)
------------------------------------------------------------
-No  Paket         Alasan pemilihan
-1   runc          Runtime container standar OCI; inti untuk menjalankan container.
-2   iproute2      Perintah "ip" untuk network namespace, veth, dan routing container.
-3   cgroup-tools  Membuat dan melihat cgroup (cgcreate, cgget, dll.) untuk membatasi sumber daya.
-4   containerd    Manajer container yang memakai runc; pelengkap runtime.
-5   iptables      Aturan NAT dan firewall untuk jaringan container.
-6   bridge-utils  Membuat bridge (brctl) untuk menghubungkan antarcontainer.
-7   busybox       Toolbox mini; dipakai sebagai rootfs kecil untuk menguji container
-                  dan sebagai PID 1 di PID namespace baru (unshare --pid). BusyBox
-                  juga sudah ada di initramfs untuk tahap awal boot. Init sistem
-                  tetap systemd.
-8   curl          Mengunduh rootfs/image dan menguji koneksi dari dalam container.
-9   htop          Memantau proses dan penggunaan CPU/RAM (membantu mengamati cgroup).
-10  vim           Penyunting teks untuk mengubah berkas konfigurasi (config.json runc, dll.).
+## A. 11 PAKET UTAMA SESUAI TEMA (DISTRO PENGEMBANG CONTAINER)
+-------------------------------------------------------------
 
-Perintah pemasangan:
-  apt install -y runc iproute2 cgroup-tools containerd iptables \
-                 bridge-utils busybox curl htop vim
+| No. | Paket | Alasan pemilihan |
+|---|---|---|
+| 1 | runc | Runtime container standar OCI untuk menjalankan container. |
+| 2 | iproute2 | Menyediakan perintah `ip` untuk mengelola network namespace, veth, dan routing container. |
+| 3 | cgroup-tools | Menyediakan perintah seperti `cgcreate` dan `cgget` untuk membuat serta memantau cgroup. |
+| 4 | containerd | Manajer container yang dapat menggunakan runc sebagai runtime. |
+| 5 | iptables | Mengatur NAT dan firewall untuk jaringan container. |
+| 6 | bridge-utils | Menyediakan perintah `brctl` untuk membuat dan mengelola bridge jaringan. |
+| 7 | busybox | Toolbox mini yang digunakan sebagai lingkungan Rootfs Mini untuk pengujian container. BusyBox juga tersedia di initramfs. Init sistem utama tetap systemd. |
+| 8 | curl | Mengunduh rootfs/image dan menguji koneksi jaringan dari lingkungan container. |
+| 9 | htop | Memantau proses serta penggunaan CPU dan RAM. |
+| 10 | vim | Penyunting teks untuk mengubah berkas konfigurasi, termasuk konfigurasi container. |
+| 11 | nano | Penyunting teks tambahan yang disalin ke Rootfs Mini untuk menguji penggunaan editor teks di dalam lingkungan BusyBox. |
 
-B. PAKET DASAR SISTEM (dipasang saat build di Cubic)
-----------------------------------------------------
-xfce4, xfce4-goodies        Desktop environment ringan XFCE
-xfce4-terminal              Emulator terminal XFCE (juga dipakai jendela first-login)
-lightdm                     Display manager
-lightdm-gtk-greeter         Layar login LightDM
-greybird-gtk-theme          Tema Greybird untuk layar login
-elementary-xfce-icon-theme  Ikon elementary-xfce-dark untuk layar login
-network-manager-gnome       Pengelola jaringan (applet)
-xdg-desktop-portal-gtk      Portal desktop versi GTK (pengganti portal GNOME)
-plymouth                    Boot splash screen
-plymouth-themes             Tema bawaan Plymouth
-linux-image-generic         Kernel Linux (diperlukan agar initrd memuat tema Plymouth)
-linux-headers-generic       Header kernel
-ubiquity                    Installer ke disk
-ubiquity-frontend-gtk       Antarmuka installer
-casper                      Live-boot (mode "Try Host")
+**Perintah pemasangan:**
 
-C. PAKET YANG DIHAPUS
----------------------
-Paket                        Alasan
-ubuntu-desktop               Metapaket desktop GNOME, diganti XFCE
-gnome-shell                  Shell desktop GNOME, diganti XFCE
-gdm3                         Display manager GNOME, diganti LightDM
-libreoffice*                 Paket office; berat dan tidak relevan dengan tema
-rhythmbox*                   Pemutar musik; tidak relevan dengan tema
-thunderbird*                 Klien email; tidak relevan dengan tema
-aisleriot                    Permainan; tidak relevan dengan tema
-gnome-mahjongg               Permainan; tidak relevan dengan tema
-gnome-mines                  Permainan; tidak relevan dengan tema
-gnome-sudoku                 Permainan; tidak relevan dengan tema
-pulseaudio-module-bluetooth  PulseAudio menunggu layanan Bluetooth (org.bluez) sampai
-                             timeout 25 detik saat login bila tidak ada adaptor Bluetooth
-xdg-desktop-portal-gnome     Sisa GNOME yang ikut aktif dan error di XFCE;
-                             digantikan xdg-desktop-portal-gtk
+```bash
+apt install -y runc iproute2 cgroup-tools containerd iptables \
+  bridge-utils busybox curl htop vim nano
+```
 
-Perintah penghapusan:
-  apt purge -y ubuntu-desktop gnome-shell gdm3 \
-    libreoffice* rhythmbox* thunderbird* \
-    aisleriot gnome-mahjongg gnome-mines gnome-sudoku
-  apt purge -y pulseaudio-module-bluetooth xdg-desktop-portal-gnome
-  apt autoremove -y
+## B. PAKET DASAR SISTEM (DIPASANG SAAT BUILD DI CUBIC)
+-------------------------------------------------------
 
-Catatan: dua paket terakhir (pulseaudio-module-bluetooth dan
-xdg-desktop-portal-gnome) dihapus berdasarkan hasil pengujian 29 November 2026.
-Penghapusannya sudah diterapkan di VM uji dan dimasukkan ke instalasi.sh
-untuk build berikutnya, tetapi belum ada di ISO build 28 November 2026.
+| Paket | Fungsi |
+|---|---|
+| xfce4, xfce4-goodies | Desktop environment ringan XFCE. |
+| xfce4-terminal | Emulator terminal XFCE, juga digunakan oleh jendela first-login. |
+| lightdm | Display manager untuk mengelola proses login. |
+| lightdm-gtk-greeter | Antarmuka layar login LightDM. |
+| greybird-gtk-theme | Tema Greybird untuk tampilan desktop dan layar login. |
+| elementary-xfce-icon-theme | Tema ikon elementary-xfce-dark. |
+| network-manager-gnome | Menyediakan applet pengelola jaringan. |
+| xdg-desktop-portal-gtk | Portal desktop berbasis GTK untuk lingkungan XFCE. |
+| plymouth | Menampilkan animasi boot splash saat sistem dinyalakan. |
+| plymouth-themes | Menyediakan tema untuk Plymouth. |
+| linux-image-generic | Metapaket kernel Linux generik. |
+| linux-headers-generic | Header kernel Linux. |
+| ubiquity | Installer untuk memasang sistem ke disk. |
+| ubiquity-frontend-gtk | Antarmuka grafis installer Ubiquity. |
+| casper | Mendukung proses boot sistem dalam mode Live. |
+
+## C. PAKET YANG DIHAPUS
+-----------------------
+
+| Paket | Alasan penghapusan |
+|---|---|
+| ubuntu-desktop | Metapaket desktop Ubuntu yang tidak diperlukan karena menggunakan XFCE. |
+| gnome-shell | Shell desktop GNOME yang digantikan lingkungan XFCE. |
+| gdm3 | Display manager GNOME yang digantikan LightDM. |
+| libreoffice* | Aplikasi perkantoran yang tidak relevan dengan tema distro dan menambah ukuran ISO. |
+| rhythmbox* | Pemutar musik yang tidak diperlukan. |
+| thunderbird* | Klien email yang tidak diperlukan. |
+| aisleriot | Permainan bawaan GNOME yang tidak diperlukan. |
+| gnome-mahjongg | Permainan bawaan GNOME yang tidak diperlukan. |
+| gnome-mines | Permainan bawaan GNOME yang tidak diperlukan. |
+| gnome-sudoku | Permainan bawaan GNOME yang tidak diperlukan. |
+| pulseaudio-module-bluetooth | Dihapus berdasarkan pengujian karena dapat menyebabkan keterlambatan login saat layanan Bluetooth tidak tersedia. |
+| xdg-desktop-portal-gnome | Komponen portal GNOME yang tidak diperlukan di XFCE; digantikan oleh xdg-desktop-portal-gtk. |
+
+**Perintah penghapusan:**
+
+```bash
+apt purge -y ubuntu-desktop gnome-shell gdm3 \
+  'libreoffice*' 'rhythmbox*' 'thunderbird*' \
+  aisleriot gnome-mahjongg gnome-mines gnome-sudoku
+
+apt purge -y pulseaudio-module-bluetooth xdg-desktop-portal-gnome
+
+apt autoremove -y
+```
+
+## D. KOMPONEN ROOTFS MINI
+-------------------------
+
+Selain paket utama, skrip build menyiapkan struktur Rootfs Mini di:
+
+```bash
+/opt/container-mini/rootfs
+```
+
+| Komponen | Fungsi |
+|---|---|
+| bin/busybox | Program BusyBox yang menyediakan berbagai perintah dasar Linux. |
+| bin/nano | Editor teks Nano untuk pengujian penyuntingan berkas. |
+| bin/ | Berisi symbolic link applet BusyBox, seperti `ls`, `cat`, `mkdir`, dan `pwd`. |
+| etc/passwd | Menyimpan informasi akun root di dalam Rootfs Mini. |
+| lib/ | Menyimpan library yang dibutuhkan oleh Nano. |
+| lib64/ | Menyimpan dynamic linker yang dibutuhkan Nano. |
+| lib/terminfo/ | Menyimpan informasi terminal `xterm-256color` agar Nano dapat mengenali terminal. |
+| proc/ | Direktori tempat procfs dapat dipasang untuk melihat informasi proses. |
+| root/ | Direktori home untuk akun root. |
+| kelompok_2/ | Direktori kerja untuk pengujian perintah dasar Linux. |
+
+Rootfs Mini dijalankan menggunakan kombinasi `unshare` dan `chroot`. Pengujian ini menggunakan namespace PID, UTS, NET, IPC, dan MOUNT untuk mengisolasi tampilan sumber daya tertentu dari sistem utama.
+
+**Perintah masuk ke Rootfs Mini:**
+
+```bash
+sudo unshare --pid --fork --mount-proc --uts --net --ipc --mount \
+  chroot /opt/container-mini/rootfs /bin/busybox sh
+```
+
+**Catatan:**
+- `systemd` tetap menjadi init system utama pada Host Container Mini.
+- BusyBox digunakan sebagai toolbox mini dan shell di Rootfs Mini, bukan sebagai pengganti systemd.
+- `unshare` digunakan untuk membuat namespace, sedangkan `chroot` mengubah direktori root yang terlihat oleh proses.
+- Rootfs Mini merupakan lingkungan pengujian konsep container, bukan implementasi container produksi yang sudah dikonfigurasi sepenuhnya.
+
+## E. CATATAN PENGUJIAN DAN VERSI ISO
+------------------------------------
+
+Dua paket terakhir yang dihapus, yaitu `pulseaudio-module-bluetooth` dan `xdg-desktop-portal-gnome`, dihapus berdasarkan hasil pengujian tanggal 29 November 2026.
+
+Perubahan tersebut telah diterapkan pada VM uji dan dimasukkan ke dalam `instalasi.sh` untuk build berikutnya. Namun, perubahan itu belum terdapat pada ISO build tanggal 28 November 2026.
+
+Penambahan Nano dan Rootfs Mini juga disiapkan untuk build ISO berikutnya sehingga perlu dilakukan pengujian kembali setelah proses build selesai.
