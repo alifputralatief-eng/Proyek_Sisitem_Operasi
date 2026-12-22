@@ -636,3 +636,75 @@ Proyek_Sisitem_Operasi/
 | Peringatan `cryptsetup` saat `update-initramfs` | Lingkungan chroot tidak punya `/dev/sda3` | Aman diabaikan |
 | Init system | Ubuntu memakai systemd, bukan BusyBox init. Desktop XFCE, LightDM (`systemd-logind`), PulseAudio, NetworkManager, installer Ubiquity, dan mode Live (casper) bergantung pada systemd, sehingga mengganti init sistem dengan BusyBox akan merusak desktop dan installer | Init sistem tetap systemd. BusyBox dipakai di dua tempat: (1) di initramfs untuk tahap awal boot sebelum systemd mengambil alih, dan (2) sebagai shell di dalam Rootfs Mini/PID namespace menggunakan `unshare`. Pengujian Rootfs Mini menggunakan BusyBox dan chroot didokumentasikan di Gambar 32. Konfirmasi ke dosen bila BusyBox harus menjadi init sistem |
 | Layar login terpotong atau melompat ukuran setelah Log In (background login tertinggal di pojok) | Guest Additions mengubah resolusi VM mengikuti jendela setelah login, sehingga layar login (resolusi bawaan) dan desktop (resolusi tersimpan) berbeda | Khusus VM uji: matikan Tilik → Otomatis Ubah Ukuran Tampilan Guest, lalu samakan resol
+
+
+<!-- ===== 1. Tambahkan di bawah badge "Tahap 1" ===== -->
+
+![Tahap 2](https://img.shields.io/badge/Tahap%202-Diuji-brightgreen)
+
+<!-- ===== 2. Ganti baris "Tahap 2" di tabel Progres Pengembangan ===== -->
+
+| **Tahap 2** | Container dengan runc, modul kernel B3 `nsinfo`, banner login | ✅ Use case dan B3 diuji; BusyBox init belum dipenuhi | [Folder `tahap2/`](tahap2/) |
+
+<!-- ===== 3. Sisipkan sebagai bagian baru sebelum "Kustomisasi Tampilan" ===== -->
+
+## 🚀 Tahap 2
+
+Dikerjakan langsung pada sistem yang dipasang dari ISO Tahap 1 (tanpa ISO baru). VM uji kemudian diperbarui ke **Ubuntu 24.04, kernel 6.8.0-163**.
+
+### Use case: host container mini
+
+Container `demo1` dijalankan dengan `runc` dan rootfs BusyBox.
+
+| Pengujian | Hasil |
+|---|---|
+| Isolasi proses | `sh` menjadi PID 1 |
+| Jaringan veth | Host `10.10.0.1`, container `10.10.0.2`, ping 0% loss |
+| `memory.max` | 52428800 byte (50 MB) |
+| `pids.max` | 20 |
+
+### Modifikasi kernel B3: modul `nsinfo`
+
+Menampilkan namespace dan cgroup suatu proses lewat `/dev/nsinfo`.
+
+```bash
+make
+sudo insmod nsinfo.ko
+cat /dev/nsinfo
+echo <PID> > /dev/nsinfo
+cat /dev/nsinfo
+```
+
+Namespace container yang ditampilkan modul sama dengan isi `/proc/<PID>/ns`.
+
+### Banner login
+
+Teks `Host Container Mini - Kelompok 2 (SevenTree)` ditulis ke `/etc/issue` dan `/etc/motd`. Banner tampil pada login konsol teks, bukan layar login grafis.
+
+### Kendala
+
+Modul awalnya ditolak (`Invalid parameters`) pada kernel 6.8.0-149 buatan 22.04, sedangkan header berasal dari repositori 24.04. Modul berhasil dimuat setelah `apt full-upgrade`.
+
+### Belum dipenuhi
+
+BusyBox init. Sistem masih memakai systemd.
+
+<!-- ===== 4. Ganti perintah di "C. Menjalankan Rootfs Mini" ===== -->
+
+```bash
+sudo unshare --pid --fork --uts --net --ipc --mount \
+  --mount-proc=/opt/container-mini/rootfs/proc \
+  chroot /opt/container-mini/rootfs /bin/busybox sh
+```
+
+<!-- ===== 5. Tambahkan di "Struktur Repositori", sejajar dengan "tahap 1/" ===== -->
+
+```text
+└── tahap2/
+    ├── README.md
+    ├── nsinfo.c
+    ├── Makefile
+    ├── config.json
+    ├── laporan/
+    └── screenshot/
+```
