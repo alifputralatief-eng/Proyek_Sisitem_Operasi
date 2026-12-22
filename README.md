@@ -5,10 +5,11 @@
 ![Arch](https://img.shields.io/badge/Arsitektur-x86__64-blue)
 ![Builder](https://img.shields.io/badge/Builder-Cubic-green)
 ![Tahap](https://img.shields.io/badge/Tahap%201-Selesai-brightgreen)
+![Tahap 2](https://img.shields.io/badge/Tahap%202-Diuji-brightgreen)
 
 **Host Container Mini** adalah distribusi Linux kustom berbasis **Ubuntu 22.04.5 LTS (Jammy Jellyfish)** dengan desktop ringan **XFCE4**. Distro ini dirancang sebagai *host* mini untuk mempelajari dan menjalankan teknologi container, lengkap dengan runtime, alat jaringan, alat cgroup, dan skrip bawaan untuk melihat **namespace** serta **cgroup** suatu proses.
 
-> Proyek Mata Kuliah Sistem Operasi, Tahap 1.
+> Proyek Mata Kuliah Sistem Operasi, Tahap 1 dan Tahap 2.
 
 ---
 
@@ -24,9 +25,10 @@
 8. [Cara Build (Cubic)](#-cara-build-dengan-cubic)
 9. [Pengujian](#-pengujian)
 10. [Download ISO](#-download-iso)
-11. [Struktur Repositori](#-struktur-repositori)
-12. [Catatan dan Kendala](#-catatan-dan-kendala)
-13. [Sumber dan Referensi](#-sumber-dan-referensi)
+11. [Tahap 2: Host Container Mini](#-tahap-2-host-container-mini)
+12. [Struktur Repositori](#-struktur-repositori)
+13. [Catatan dan Kendala](#-catatan-dan-kendala)
+14. [Sumber dan Referensi](#-sumber-dan-referensi)
 
 ---
 
@@ -84,7 +86,7 @@ Ringkasan konfigurasi lengkap: [`tahap 1/konfigurasi/konfigurasi-sistem.txt`](ta
 |---|---|---|---|
 | **Tahap 1** | Remastering Ubuntu dengan Cubic, XFCE + LightDM, autologin, wallpaper, background login, Plymouth, 10 paket container, branding, skrip B3 | ✅ Selesai | [Folder `tahap 1/`](tahap%201/) |
 | **Pembaruan Tahap 1** | Penambahan Nano dan pembuatan Rootfs Mini berbasis Busybox pada skrp build berikutnya | ✅ Selesai|  [`instalasi.sh`](tahap%201/skrip/instalasi.sh) |
-| **Tahap 2** | Pengembangan lanjutan | ⏳ Dalam pengembangan dan pengujian |-|
+| **Tahap 2** | Container dengan runc, modul kernel B3 `nsinfo`, banner login | ✅ Use case dan B3 diuji; BusyBox init belum dipenuhi | [Bagian Tahap 2](#-tahap-2-host-container-mini), [`tahap2/`](tahap2/) |
 
 ---
 
@@ -220,7 +222,8 @@ Struktur aktual dapat bertambah sesuai kebutuhan library dan pengujian.
 Rootfs Mini dijalankan menggunakan kombinasi `unshare` dan `chroot`.
 
 ```bash
-sudo unshare --pid --fork --mount-proc --uts --net --ipc --mount \
+sudo unshare --pid --fork --uts --net --ipc --mount \
+  --mount-proc=/opt/container-mini/rootfs/proc \
   chroot /opt/container-mini/rootfs /bin/busybox sh
 ```
 
@@ -590,11 +593,172 @@ Windows (PowerShell): `Get-FileHash host-container-mini.iso -Algorithm MD5`
 
 ---
 
+## 🚀 Tahap 2: Host Container Mini
+
+Tahap 2 menjadikan distro ini *host* container mini. Pengerjaan dilakukan pada 22 Desember 2026, langsung di sistem hasil instalasi ISO Tahap 1 (tanpa Cubic dan tanpa ISO baru). VM uji diperbarui ke **Ubuntu 24.04**: use case diuji saat pembaruan baru sebagian (kernel 6.8.0-149), dan modul B3 diuji setelah upgrade penuh (kernel 6.8.0-163). File ISO tetap berbasis 22.04.5.
+
+Penomoran gambar di bagian ini mengikuti laporan Tahap 2.
+
+### A. Pemenuhan Ketentuan
+
+| No | Ketentuan | Pelaksanaan | Status |
+|---|---|---|:---:|
+| 1 | Use case host container mini | Container `demo1` dijalankan dengan `runc` dan rootfs BusyBox | ✅ |
+| 2 | Paket kunci: `runc`, `iproute2`, `cgroup-tools` | Tersedia sejak Tahap 1; `busybox-static` dipakai untuk container | ✅ |
+| 3 | Modifikasi kernel B3 | Modul `nsinfo` dimuat dan diuji pada container | ✅ (Ubuntu 24.04) |
+| 4 | Arsitektur x86_64 | ISO induk amd64 | ✅ |
+| 5 | BusyBox init | Sistem masih memakai systemd; BusyBox hanya di dalam container | ❌ Belum dipenuhi |
+
+### B. Menyiapkan dan Menjalankan Container
+
+Siapkan rootfs dan `config.json`:
+
+```bash
+sudo apt install -y busybox-static
+mkdir -p ~/demo/rootfs/bin
+cp "$(which busybox)" ~/demo/rootfs/bin/
+for a in sh ls ps cat hostname ip; do ln -sf busybox ~/demo/rootfs/bin/$a; done
+cd ~/demo
+runc spec
+```
+
+Buat network namespace `c1` dan pasangan veth:
+
+```bash
+sudo ip netns add c1
+sudo ip link add veth-host type veth peer name veth-c1
+sudo ip link set veth-c1 netns c1
+sudo ip addr add 10.10.0.1/24 dev veth-host
+sudo ip link set veth-host up
+sudo ip -n c1 addr add 10.10.0.2/24 dev veth-c1
+sudo ip -n c1 link set veth-c1 up
+sudo ip -n c1 link set lo up
+```
+
+Di [`config.json`](tahap2/config.json), network namespace diarahkan ke `/var/run/netns/c1`, `memory.limit` diisi 52428800, dan `pids.limit` diisi 20. Lalu jalankan:
+
+```bash
+sudo runc run demo1
+```
+
+<table>
+  <tr>
+    <td align="center" valign="top"><a href="tahap2/screenshot/gambar-01-rootfs-runc-spec.png"><img src="tahap2/screenshot/gambar-01-rootfs-runc-spec.png" width="250"><br><b>Gambar 1</b></a><br>BusyBox, rootfs, dan <code>runc spec</code></td>
+    <td align="center" valign="top"><a href="tahap2/screenshot/gambar-02-jaringan-config.png"><img src="tahap2/screenshot/gambar-02-jaringan-config.png" width="250"><br><b>Gambar 2</b></a><br>Jaringan veth dan perubahan <code>config.json</code></td>
+    <td align="center" valign="top"><a href="tahap2/screenshot/gambar-03-isi-container.png"><img src="tahap2/screenshot/gambar-03-isi-container.png" width="250"><br><b>Gambar 3</b></a><br><code>ps</code>, <code>hostname</code>, <code>ip addr</code> di dalam container</td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="tahap2/screenshot/gambar-04-runc-list-ping-lsns.png"><img src="tahap2/screenshot/gambar-04-runc-list-ping-lsns.png" width="250"><br><b>Gambar 4</b></a><br><code>runc list</code>, <code>ping</code>, <code>lsns</code> dari host</td>
+    <td align="center" valign="top"><a href="tahap2/screenshot/gambar-05-cgroup-batas.png"><img src="tahap2/screenshot/gambar-05-cgroup-batas.png" width="250"><br><b>Gambar 5</b></a><br>Path cgroup, <code>memory.max</code>, <code>pids.max</code></td>
+  </tr>
+</table>
+
+| Pengujian | Hasil | Keterangan |
+|---|---|:---:|
+| Status container | `running`, PID 3899 | ✅ |
+| Isolasi proses | `sh` menjadi PID 1 | ✅ |
+| Ping host ke container | 3 dikirim, 3 diterima, 0% loss | ✅ |
+| `memory.max` | 52428800 byte (50 MB) | ✅ |
+| `pids.max` | 20 | ✅ |
+
+### C. Container Manual dengan `unshare` dan `chroot`
+
+```bash
+sudo unshare --pid --fork --uts --net --ipc --mount \
+  --mount-proc=/opt/container-mini/rootfs/proc \
+  chroot /opt/container-mini/rootfs /bin/busybox sh
+```
+
+<table>
+  <tr>
+    <td align="center" valign="top"><a href="tahap2/screenshot/gambar-05a-isi-rootfs.png"><img src="tahap2/screenshot/gambar-05a-isi-rootfs.png" width="250"><br><b>Gambar 5a</b></a><br>Isi rootfs BusyBox</td>
+    <td align="center" valign="top"><a href="tahap2/screenshot/gambar-05b-shell-busybox.png"><img src="tahap2/screenshot/gambar-05b-shell-busybox.png" width="250"><br><b>Gambar 5b</b></a><br>Shell BusyBox sebagai PID 1</td>
+  </tr>
+</table>
+
+Cara ini mengisolasi proses, hostname, dan jaringan, tetapi tidak membatasi memori atau jumlah proses.
+
+### D. Modifikasi Kernel B3: Modul `nsinfo`
+
+[`nsinfo.c`](tahap2/nsinfo.c) adalah *loadable kernel module* yang membuat device `/dev/nsinfo`. Tulis PID ke device, lalu baca device untuk melihat namespace dan path cgroup proses tersebut.
+
+```bash
+sudo apt install -y build-essential linux-headers-$(uname -r)
+cd tahap2
+make
+sudo insmod nsinfo.ko
+cat /dev/nsinfo            # proses pembaca
+echo <PID> > /dev/nsinfo   # pilih proses lain
+cat /dev/nsinfo
+```
+
+<table>
+  <tr>
+    <td align="center" valign="top"><a href="tahap2/screenshot/gambar-06-header-kernel.png"><img src="tahap2/screenshot/gambar-06-header-kernel.png" width="250"><br><b>Gambar 6</b></a><br>Penyalinan modul dan pemasangan header</td>
+    <td align="center" valign="top"><a href="tahap2/screenshot/gambar-12-modul-host.png"><img src="tahap2/screenshot/gambar-12-modul-host.png" width="250"><br><b>Gambar 12</b></a><br>Modul dimuat, keluaran pada proses host</td>
+    <td align="center" valign="top"><a href="tahap2/screenshot/gambar-13-jalankan-demo1.png"><img src="tahap2/screenshot/gambar-13-jalankan-demo1.png" width="250"><br><b>Gambar 13</b></a><br>Container <code>demo1</code> dijalankan kembali</td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="tahap2/screenshot/gambar-14-nsinfo-vs-proc.png"><img src="tahap2/screenshot/gambar-14-nsinfo-vs-proc.png" width="250"><br><b>Gambar 14</b></a><br>Keluaran modul dan <code>/proc/2602/ns</code></td>
+  </tr>
+</table>
+
+| Namespace | Proses host | Container (`nsinfo`) | Container (`/proc`) | Cocok |
+|---|---|---|---|:---:|
+| mnt | 4026531841 | 4026532380 | 4026532380 | ✅ |
+| uts | 4026531838 | 4026532453 | 4026532453 | ✅ |
+| ipc | 4026531839 | 4026532454 | 4026532454 | ✅ |
+| net | 4026531840 | 4026532314 | 4026532314 | ✅ |
+| cgroup | 4026531835 | 4026532456 | 4026532456 | ✅ |
+| pid | 4026531836 | 4026532455 | 4026532455 | ✅ |
+| user | 4026531837 | 4026531837 | 4026531837 | ✅ |
+
+Container memiliki namespace sendiri, kecuali `user` yang masih sama dengan host.
+
+### E. Banner Login
+
+Teks `Host Container Mini - Kelompok 2 (SevenTree)` ditulis ke `/etc/issue` dan `/etc/motd`. Banner berlaku untuk login konsol teks, bukan layar login grafis.
+
+### F. Kendala Tahap 2
+
+Modul awalnya ditolak (`insmod: Invalid parameters`) karena kernel 6.8.0-149 dibuat untuk 22.04, sedangkan header berasal dari repositori 24.04.
+
+| No | Upaya | Hasil |
+|---|---|---|
+| 1 | `make clean` lalu `make` | Modul tetap ditolak |
+| 2 | `apt install linux-generic` | Gagal: konflik dependensi (Gambar 7) |
+| 3 | `apt full-upgrade` | Awalnya dibatalkan karena akan menghapus XFCE (Gambar 8) |
+| 4 | Membuat snapshot VM | Snapshot cadangan dibuat (Gambar 9) |
+| 5 | Memilih kernel 5.15 lewat GRUB | Kernel aktif tetap 6.8.0-149 (Gambar 10) |
+| 6 | Ganti mirror ke `archive.ubuntu.com`, `full-upgrade`, pasang `linux-generic` dan XFCE | ✅ Kernel 6.8.0-163, modul dapat dimuat |
+
+VM juga sempat macet saat boot dengan pesan *soft lockup* (Gambar 11); penyebabnya belum dipastikan.
+
+<table>
+  <tr>
+    <td align="center" valign="top"><a href="tahap2/screenshot/gambar-07-linux-generic-gagal.png"><img src="tahap2/screenshot/gambar-07-linux-generic-gagal.png" width="250"><br><b>Gambar 7</b></a><br>Pemasangan <code>linux-generic</code> gagal</td>
+    <td align="center" valign="top"><a href="tahap2/screenshot/gambar-08-full-upgrade.png"><img src="tahap2/screenshot/gambar-08-full-upgrade.png" width="250"><br><b>Gambar 8</b></a><br>Daftar paket yang akan dihapus</td>
+    <td align="center" valign="top"><a href="tahap2/screenshot/gambar-09-snapshot.png"><img src="tahap2/screenshot/gambar-09-snapshot.png" width="250"><br><b>Gambar 9</b></a><br>Snapshot VM</td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="tahap2/screenshot/gambar-10-menu-grub.png"><img src="tahap2/screenshot/gambar-10-menu-grub.png" width="250"><br><b>Gambar 10</b></a><br>Menu GRUB</td>
+    <td align="center" valign="top"><a href="tahap2/screenshot/gambar-11-soft-lockup.png"><img src="tahap2/screenshot/gambar-11-soft-lockup.png" width="250"><br><b>Gambar 11</b></a><br>Pesan <i>soft lockup</i></td>
+  </tr>
+</table>
+
+---
+
 ## 📂 Struktur Repositori
 
 ```text
 Proyek_Sisitem_Operasi/
 ├── README.md
+├── tahap2/
+│   ├── nsinfo.c
+│   ├── Makefile
+│   ├── config.json
+│   └── screenshot/
+│
 └── tahap 1/
     ├── assets/
     │   ├── logo-distro.png
@@ -618,6 +782,9 @@ Proyek_Sisitem_Operasi/
 
 | Berkas / folder | Isi |
 |---|---|
+| `tahap2/nsinfo.c`, `tahap2/Makefile` | Kode modul kernel B3 |
+| `tahap2/config.json` | Konfigurasi container `demo1` |
+| `tahap2/screenshot/` | Dokumentasi Tahap 2 |
 | `tahap 1/assets/` | Logo boot splash, wallpaper desktop, dan background layar login |
 | `tahap 1/konfigurasi/konfigurasi-sistem.txt` | Ringkasan konfigurasi sistem |
 | `tahap 1/screenshots/` | Dokumentasi proses build dan pengujian (`1.png` sampai `33.png`) |
@@ -635,76 +802,37 @@ Proyek_Sisitem_Operasi/
 | Disk VM kurang untuk Cubic | Disk awal hanya 20 GB | Perbesar ke 50 GB (Virtual Media Manager + GParted) |
 | Peringatan `cryptsetup` saat `update-initramfs` | Lingkungan chroot tidak punya `/dev/sda3` | Aman diabaikan |
 | Init system | Ubuntu memakai systemd, bukan BusyBox init. Desktop XFCE, LightDM (`systemd-logind`), PulseAudio, NetworkManager, installer Ubiquity, dan mode Live (casper) bergantung pada systemd, sehingga mengganti init sistem dengan BusyBox akan merusak desktop dan installer | Init sistem tetap systemd. BusyBox dipakai di dua tempat: (1) di initramfs untuk tahap awal boot sebelum systemd mengambil alih, dan (2) sebagai shell di dalam Rootfs Mini/PID namespace menggunakan `unshare`. Pengujian Rootfs Mini menggunakan BusyBox dan chroot didokumentasikan di Gambar 32. Konfirmasi ke dosen bila BusyBox harus menjadi init sistem |
-| Layar login terpotong atau melompat ukuran setelah Log In (background login tertinggal di pojok) | Guest Additions mengubah resolusi VM mengikuti jendela setelah login, sehingga layar login (resolusi bawaan) dan desktop (resolusi tersimpan) berbeda | Khusus VM uji: matikan Tilik → Otomatis Ubah Ukuran Tampilan Guest, lalu samakan resol
+| Layar login terpotong atau melompat ukuran setelah Log In (background login tertinggal di pojok) | Guest Additions mengubah resolusi VM mengikuti jendela setelah login, sehingga layar login (resolusi bawaan) dan desktop (resolusi tersimpan) berbeda | Khusus VM uji: matikan Tilik → Otomatis Ubah Ukuran Tampilan Guest, lalu samakan resolusi layar login dan desktop di 1600×900 lewat `/etc/lightdm/lightdm.conf.d/60-resolusi.conf` berisi `display-setup-script=xrandr --output Virtual1 --mode 1600x900`, dan Settings → Display = 1600x900. Tidak dimasukkan ke ISO karena nama output dan resolusi bergantung pada VM/monitor |
+| `Permission denied` pada `container-info 1` | `/proc/1/ns` hanya bisa dibaca root | Jalankan `sudo container-info 1` |
+| `PRETTY_NAME` bukan "Host Container Mini" | Cubic menimpa deskripsi rilis saat generate ISO | `NAME` tetap "Host Container Mini"; `PRETTY_NAME` mengikuti Volume ID dan waktu build Cubic |
+| Kernel sistem terinstal `6.8.0-149-generic`, bukan `5.15.0-204-generic` | Opsi "Download updates while installing Host" dicentang saat instalasi ([Gambar 17](tahap%201/screenshots/17.png)), sehingga installer mengunduh kernel HWE yang lebih baru | Dicatat saja. ISO dan sesi Live tetap memakai 5.15; fitur container tetap berjalan di 6.8 ([Gambar 26](tahap%201/screenshots/26.png)). Untuk mempertahankan 5.15, hilangkan centang opsi tersebut saat instalasi |
+| Logo dan background tidak berubah setelah build ulang | Berkas lama belum terhapus, atau `update-initramfs` terlewat | Hapus berkas lama dengan `rm -f` sebelum menyalin yang baru, lalu jalankan `update-initramfs -u -k all` setelah mengganti logo |
+| Desktop akun uji masih menampilkan wallpaper lama | Pengaturan XFCE sudah tersimpan sejak login pertama | Klik kanan desktop, pilih Desktop Settings, lalu pilih `wallpaper-distro.jpg` |
+| Sistem terinstal langsung masuk desktop tanpa meminta sandi | Berkas `50-live-autologin.conf` (untuk mode Live, `autologin-user=ubuntu`, `autologin-user-timeout=0`) ikut tersalin ke sistem terinstal | Di VM uji dinonaktifkan dengan mengganti nama: `sudo mv /etc/lightdm/lightdm.conf.d/50-live-autologin.conf /etc/lightdm/lightdm.conf.d/50-live-autologin.conf.bak`. LightDM hanya membaca berkas berakhiran `.conf`. Perbaikan permanen di ISO (hook Ubiquity untuk menghapus berkas ini setelah instalasi) belum diuji |
+| Background layar login berganti sendiri menjadi wallpaper desktop sebelum tombol Log In ditekan | Bawaan `lightdm-gtk-greeter`: setelah pengguna dipilih, greeter menampilkan background desktop milik pengguna itu | Tambahkan `user-background=false` di bawah `[greeter]`: `sudo sed -i '/^\[greeter\]/a user-background=false' /etc/lightdm/lightdm-gtk-greeter.conf`. Di VM uji sudah diterapkan; agar permanen, perintah ini sudah dimasukkan ke `instalasi.sh` untuk build berikutnya |
+| Perintah `mv`, `tee`, dan `cat` gagal (`No such file or directory`) | Salah ketik jalur, misalnya `/etc/lightdm.conf.d/` (seharusnya `/etc/lightdm/lightdm.conf.d/`) atau `/ect/` (seharusnya `/etc/`) | Masuk dulu ke foldernya dengan `cd`, lalu cek hasil dengan `ls` dan `cat`. Sebisa mungkin salin-tempel perintah, jangan diketik manual |
+| Jendela first-login tidak muncul saat `first-login.sh` dijalankan ulang | Skrip membuat penanda `~/.first_login_done` setelah tampil pertama kali, lalu berhenti bila penanda itu ada | Memang dirancang begitu. Untuk menampilkan ulang: `rm ~/.first_login_done`, lalu jalankan `/usr/local/bin/first-login.sh` atau Log Out dan login lagi |
+| Jendela first-login tidak bisa diketik perintah | Jendela dibuka dengan `xfce4-terminal --hold`, hanya untuk menampilkan informasi | Tutup jendela itu, lalu ketik perintah di terminal biasa |
+| VM terus boot ke mode Live, bukan ke sistem terinstal | ISO masih terpasang di Optical Drive | Matikan VM, lalu buka Settings → Storage dan kosongkan Optical Drive. Pasang ISO lagi hanya saat menguji mode Live |
+| Salin-tempel dari Windows ke VM uji tidak berfungsi | Clipboard Bersama VirtualBox belum aktif, atau versi Guest Additions di VM (paket Ubuntu `6.1.50`) tidak cocok dengan VirtualBox 7.x di Windows | Aktifkan Perangkat → Clipboard Bersama → Dua Arah. Bila masih gagal, pasang Guest Additions dari VirtualBox (Perangkat → Masukkan Image CD Guest Additions → `VBoxLinuxAdditions.run`). Di terminal Linux, tempel dengan `Ctrl+Shift+V`. Guest Additions hanya dipasang di VM uji, tidak ikut ISO |
+| VM dimatikan paksa ("Power off the machine") | Sama dengan mencabut listrik; ada risiko sistem file rusak | Sistem pulih sendiri berkat journaling ext4. Selanjutnya matikan lewat menu Shut Down, `sudo poweroff`, atau "Send the shutdown signal" |
+| Setelah menekan Log In, layar hanya menampilkan background login sekitar 25 detik sebelum wallpaper dan panel muncul | (1) PulseAudio menunggu layanan Bluetooth `org.bluez` sampai timeout 25 detik karena VM tidak punya adaptor Bluetooth (`service_start_timeout=25000ms` di `journalctl --user`). (2) `xdg-desktop-portal-gnome` sisa GNOME masih aktif dan error di XFCE | `apt purge -y pulseaudio-module-bluetooth xdg-desktop-portal-gnome`. Di VM uji timeout Bluetooth hilang setelah restart; perintah ini sudah dimasukkan ke `instalasi.sh` untuk build berikutnya. Background login yang terlihat lama hanyalah sisa gambar LightDM sampai XFCE selesai menggambar desktop |
+| Login dan desktop tetap terasa lambat di VM uji walau timeout Bluetooth sudah hilang | Log kernel berulang kali mencatat `hogged CPU` (`e1000_watchdog`, `blk_mq_run_work_fn`, `ata_sff_pio_task`): CPU virtual kekurangan tenaga dari host Windows, kemungkinan karena Hyper-V aktif (ikon kura-kura hijau di status bar VirtualBox) | Bukan masalah konfigurasi distro. Atur VM: Processor minimal 2 CPU dan Execution Cap 100%, Paravirtualization KVM, Video Memory 128 MB (VMSVGA). Bila Hyper-V aktif, mematikannya di Windows mempercepat VM, tetapi mengubah pengaturan keamanan Windows |
 
+---
 
-<!-- ===== 1. Tambahkan di bawah badge "Tahap 1" ===== -->
+## 📚 Sumber dan Referensi
 
-![Tahap 2](https://img.shields.io/badge/Tahap%202-Diuji-brightgreen)
+- Panduan Build Distro Kustom Tahap 1 (dosen pengampu, mata kuliah Sistem Operasi).
+- Ubuntu 22.04.5 LTS (Canonical) sebagai base. Nama dan logo "Ubuntu" tidak dipakai sebagai merek distro ini.
+- Cubic (Custom Ubuntu ISO Creator) sebagai alat remaster.
+- Logo, wallpaper, dan background login dibuat dengan bantuan AI (Claude, Anthropic), dengan tema paus pembawa container yang terinspirasi dari tema container/Docker. Gambar dibuat sendiri, bukan logo resmi Docker.
+- Skrip `first-login.sh` dan `container-info` disusun dengan bantuan AI berdasarkan panduan Tahap 1.
+- Kode `nsinfo.c` dan `Makefile` (Tahap 2) disusun dengan bantuan AI (Claude, Anthropic).
+- Dokumentasi ini (README) disusun dengan bantuan AI dari data build dan pengujian kelompok. Semua tangkapan layar berasal dari VM kelompok sendiri.
 
-<!-- ===== 2. Ganti baris "Tahap 2" di tabel Progres Pengembangan ===== -->
+---
 
-| **Tahap 2** | Container dengan runc, modul kernel B3 `nsinfo`, banner login | ✅ Use case dan B3 diuji; BusyBox init belum dipenuhi | [Folder `tahap2/`](tahap2/) |
+## 📜 Lisensi
 
-<!-- ===== 3. Sisipkan sebagai bagian baru sebelum "Kustomisasi Tampilan" ===== -->
-
-## 🚀 Tahap 2
-
-Dikerjakan langsung pada sistem yang dipasang dari ISO Tahap 1 (tanpa ISO baru). VM uji kemudian diperbarui ke **Ubuntu 24.04, kernel 6.8.0-163**.
-
-### Use case: host container mini
-
-Container `demo1` dijalankan dengan `runc` dan rootfs BusyBox.
-
-| Pengujian | Hasil |
-|---|---|
-| Isolasi proses | `sh` menjadi PID 1 |
-| Jaringan veth | Host `10.10.0.1`, container `10.10.0.2`, ping 0% loss |
-| `memory.max` | 52428800 byte (50 MB) |
-| `pids.max` | 20 |
-
-### Modifikasi kernel B3: modul `nsinfo`
-
-Menampilkan namespace dan cgroup suatu proses lewat `/dev/nsinfo`.
-
-```bash
-make
-sudo insmod nsinfo.ko
-cat /dev/nsinfo
-echo <PID> > /dev/nsinfo
-cat /dev/nsinfo
-```
-
-Namespace container yang ditampilkan modul sama dengan isi `/proc/<PID>/ns`.
-
-### Banner login
-
-Teks `Host Container Mini - Kelompok 2 (SevenTree)` ditulis ke `/etc/issue` dan `/etc/motd`. Banner tampil pada login konsol teks, bukan layar login grafis.
-
-### Kendala
-
-Modul awalnya ditolak (`Invalid parameters`) pada kernel 6.8.0-149 buatan 22.04, sedangkan header berasal dari repositori 24.04. Modul berhasil dimuat setelah `apt full-upgrade`.
-
-### Belum dipenuhi
-
-BusyBox init. Sistem masih memakai systemd.
-
-<!-- ===== 4. Ganti perintah di "C. Menjalankan Rootfs Mini" ===== -->
-
-```bash
-sudo unshare --pid --fork --uts --net --ipc --mount \
-  --mount-proc=/opt/container-mini/rootfs/proc \
-  chroot /opt/container-mini/rootfs /bin/busybox sh
-```
-
-<!-- ===== 5. Tambahkan di "Struktur Repositori", sejajar dengan "tahap 1/" ===== -->
-
-```text
-└── tahap2/
-    ├── README.md
-    ├── nsinfo.c
-    ├── Makefile
-    ├── config.json
-    ├── laporan/
-    └── screenshot/
-```
+Distro ini adalah turunan Ubuntu dan mengikuti lisensi masing-masing paket yang disertakan. Proyek dibuat untuk keperluan pendidikan.
