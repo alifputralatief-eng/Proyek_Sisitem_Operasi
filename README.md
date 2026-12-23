@@ -814,6 +814,42 @@ VM juga sempat macet saat boot dengan pesan *soft lockup* (Gambar 11); penyebabn
   </tr>
 </table>
 
+### G. Demo Cepat (2 Terminal)
+
+Sebelum mulai, jaringan `c1` harus sudah dibuat (bagian B, langkah 3) dan `config.json` sudah diatur (langkah 4). Bila muncul `container with given ID already exists`, jalankan `sudo runc delete -f demo1`.
+
+**Terminal 1, di dalam container:**
+
+```bash
+cd ~/demo
+sudo runc run demo1
+ps
+hostname
+ip addr
+```
+
+**Terminal 2, dari host:**
+
+```bash
+sudo runc list
+ping -c 3 10.10.0.2
+PID=$(sudo runc state demo1 | grep '"pid"' | grep -o '[0-9]*')
+cd ~/nsinfo    # folder berisi nsinfo.c dan Makefile
+make
+sudo insmod nsinfo.ko
+echo $PID > /dev/nsinfo
+cat /dev/nsinfo
+sudo ls -l /proc/$PID/ns
+```
+
+**Selesai demo:** ketik `exit` di Terminal 1, lalu di Terminal 2:
+
+```bash
+sudo runc delete -f demo1
+sudo ip netns del c1
+sudo rmmod nsinfo
+```
+
 ---
 
 ## 📂 Struktur Repositori
