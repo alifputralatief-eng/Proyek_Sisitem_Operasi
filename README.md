@@ -611,18 +611,29 @@ Penomoran gambar di bagian ini mengikuti laporan Tahap 2.
 
 ### B. Menyiapkan dan Menjalankan Container
 
-Siapkan rootfs dan `config.json`:
+Urutan perintah di terminal: pasang paket, siapkan rootfs, buat jaringan, atur `config.json`, jalankan container, lalu uji dari host.
+
+**1. Pasang paket**
 
 ```bash
-sudo apt install -y busybox-static
+sudo apt update
+sudo apt install -y runc iproute2 cgroup-tools busybox-static
+```
+
+**2. Siapkan rootfs dan `config.json`**
+
+```bash
 mkdir -p ~/demo/rootfs/bin
 cp "$(which busybox)" ~/demo/rootfs/bin/
 for a in sh ls ps cat hostname ip; do ln -sf busybox ~/demo/rootfs/bin/$a; done
 cd ~/demo
+rm -f config.json
 runc spec
 ```
 
-Buat network namespace `c1` dan pasangan veth:
+**3. Buat network namespace `c1` dan pasangan veth**
+
+Jaringan ini hilang setelah reboot, jadi perlu dibuat ulang.
 
 ```bash
 sudo ip netns add c1
@@ -635,10 +646,49 @@ sudo ip -n c1 link set veth-c1 up
 sudo ip -n c1 link set lo up
 ```
 
-Di [`config.json`](tahap2/config.json), network namespace diarahkan ke `/var/run/netns/c1`, `memory.limit` diisi 52428800, dan `pids.limit` diisi 20. Lalu jalankan:
+**4. Hubungkan jaringan dan atur batas sumber daya**
+
+Network namespace diarahkan ke `/var/run/netns/c1`, memori dibatasi 52428800 byte (50 MB), dan jumlah proses dibatasi 20. Hasilnya sama dengan [`config.json`](tahap2/config.json).
 
 ```bash
+cd ~/demo
+python3 - <<'EOF'
+import json
+c = json.load(open('config.json'))
+for n in c['linux']['namespaces']:
+    if n['type'] == 'network':
+        n['path'] = '/var/run/netns/c1'
+c['linux']['resources']['memory'] = {'limit': 52428800}
+c['linux']['resources']['pids'] = {'limit': 20}
+json.dump(c, open('config.json', 'w'), indent=2)
+EOF
+```
+
+**5. Jalankan container (Terminal 1)**
+
+```bash
+cd ~/demo
 sudo runc run demo1
+```
+
+Di dalam container:
+
+```bash
+ps          # hanya proses container, sh = PID 1
+hostname    # runc
+ip addr     # veth-c1 dengan 10.10.0.2
+```
+
+**6. Uji dari host (Terminal 2, Terminal 1 tetap terbuka)**
+
+```bash
+sudo runc list
+ping -c 3 10.10.0.2
+PID=$(sudo runc state demo1 | grep '"pid"' | grep -o '[0-9]*')
+sudo lsns -p $PID
+cat /proc/$PID/cgroup
+CG=/sys/fs/cgroup$(cut -d: -f3 /proc/$PID/cgroup)
+cat $CG/memory.max $CG/pids.max    # 52428800 dan 20
 ```
 
 <table>
@@ -682,14 +732,27 @@ Cara ini mengisolasi proses, hostname, dan jaringan, tetapi tidak membatasi memo
 
 [`nsinfo.c`](tahap2/nsinfo.c) adalah *loadable kernel module* yang membuat device `/dev/nsinfo`. Tulis PID ke device, lalu baca device untuk melihat namespace dan path cgroup proses tersebut.
 
+Container `demo1` harus masih berjalan (lihat bagian B).
+
 ```bash
 sudo apt install -y build-essential linux-headers-$(uname -r)
-cd tahap2
+cd tahap2    # dari folder repo, berisi nsinfo.c dan Makefile
 make
 sudo insmod nsinfo.ko
-cat /dev/nsinfo            # proses pembaca
-echo <PID> > /dev/nsinfo   # pilih proses lain
+ls -l /dev/nsinfo
+cat /dev/nsinfo                    # proses pembaca
+PID=$(sudo runc state demo1 | grep '"pid"' | grep -o '[0-9]*')
+echo $PID > /dev/nsinfo            # pilih proses container
 cat /dev/nsinfo
+sudo ls -l /proc/$PID/ns           # pembanding
+```
+
+Setelah selesai, bersihkan:
+
+```bash
+sudo runc delete -f demo1
+sudo ip netns del c1
+sudo rmmod nsinfo
 ```
 
 <table>
@@ -718,6 +781,11 @@ Container memiliki namespace sendiri, kecuali `user` yang masih sama dengan host
 ### E. Banner Login
 
 Teks `Host Container Mini - Kelompok 2 (SevenTree)` ditulis ke `/etc/issue` dan `/etc/motd`. Banner berlaku untuk login konsol teks, bukan layar login grafis.
+
+```bash
+echo "Host Container Mini - Kelompok 2 (SevenTree)" | sudo tee /etc/issue /etc/motd
+cat /etc/issue /etc/motd
+```
 
 ### F. Kendala Tahap 2
 
